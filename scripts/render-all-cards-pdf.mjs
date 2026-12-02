@@ -87,14 +87,14 @@ async function main() {
     viewport: { width: Math.ceil((210 * 96) / 25.4) + 40, height: Math.ceil((148 * 96) / 25.4) + 40 },
   });
 
-  const url = `${base}/desk/export?review=0`;
+  const url = `${base}/card-layout-preview/export-all`;
   await page.goto(url, { waitUntil: "networkidle", timeout: 300_000 });
-  await page.waitForSelector('[id^="card-export-"]', { timeout: 120_000 });
+  await page.waitForSelector('[id^="card-export-"]', { state: "attached", timeout: 120_000 });
 
   const cards = await page.$$eval('[id^="card-export-"]', (nodes) =>
     nodes.map((el) => ({
       id: el.id.replace("card-export-", ""),
-      name: el.querySelector("h2")?.textContent?.trim() ?? el.id,
+      name: el.getAttribute("data-card-capture-name") ?? el.id,
     })),
   );
 

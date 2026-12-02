@@ -174,6 +174,14 @@ export async function getStoryByIdForPreview(id: string): Promise<Story | null> 
   return rows[0] ? toStory(rows[0]) : null;
 }
 
+/** All stories for noindex batch export capture (production PDF). */
+export async function listStoriesForPreview(): Promise<Story[]> {
+  const rows = await sql<StoryRow>(
+    `select ${STORY_COLUMNS} from stories order by name asc`,
+  );
+  return rows.map(toStory);
+}
+
 export type StoryInput = {
   name: string;
   role: string;
