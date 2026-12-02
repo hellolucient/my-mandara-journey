@@ -1,6 +1,8 @@
+import { MandaraCloudMotif } from "@/components/mandara-cloud-motif";
 import { Mark } from "@/components/mark";
 import { SheetScaler } from "@/components/sheet-scaler";
 import { CARD_QUOTE_PLACEHOLDER, STORY_CARD_VISIBLE_CHAR_LIMIT } from "@/lib/card-constants";
+import { narrativeForCard } from "@/lib/card-narrative";
 import {
   DOT_COLORS,
   MAX_PHOTOS,
@@ -41,42 +43,27 @@ function TightPhotoFrame({ photo }: { photo: StoryPhoto }) {
   );
 }
 
-function MandaraCloud({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 48 22" className={className} aria-hidden>
-      <path
-        d="M6 15 Q2 15 2 11 Q2 7 6 7 Q7 3 12 3 Q16 3 18 6 Q21 4 26 5 Q30 4 34 6 Q38 5 42 8 Q44 10 44 13 Q44 16 40 16 L8 16 Q5 16 5 12 Q5 9 8 9"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="0.65"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function PhotoBandDecor({ side }: { side: "left" | "right" }) {
   const mirror = side === "right" ? "scale-x-[-1]" : "";
   return (
-    <div
-      className={`flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-1 ${mirror}`}
-      aria-hidden
-    >
-      <MandaraCloud className="h-7 w-[4.5rem] text-[#8aada0]" />
-      <svg viewBox="0 0 32 64" className="h-14 w-7 text-[#a89472]">
-        <path
-          d="M5 4 C16 10, 14 26, 4 30 M5 20 C22 22, 24 42, 10 50 M12 58 C22 52, 26 44, 20 36"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.15"
-          strokeLinecap="round"
-        />
-        <circle cx="26" cy="16" r="1.6" fill="#1e4038" opacity="0.45" />
-        <circle cx="27" cy="44" r="1.2" fill="#8a623c" opacity="0.5" />
-      </svg>
-      <Mark className="size-6 text-[#1e4038]/40" />
+    <div className={`flex min-h-0 flex-1 items-center justify-center px-0.5 ${mirror}`} aria-hidden>
+      <MandaraCloudMotif className="h-[21mm] w-[28mm] max-w-[32%]" opacity={0.5} />
     </div>
+  );
+}
+
+function CardBottomClouds() {
+  return (
+  <>
+      <MandaraCloudMotif
+        className="pointer-events-none absolute bottom-[5.5mm] left-[6mm] h-[9mm] w-[12mm]"
+        opacity={0.28}
+      />
+      <MandaraCloudMotif
+        className="pointer-events-none absolute right-[7mm] bottom-[8mm] h-[7mm] w-[9.5mm]"
+        opacity={0.22}
+      />
+    </>
   );
 }
 
@@ -195,10 +182,13 @@ export function CardFront({
   story,
   sample = false,
   showReviewNotes = false,
+  narrativeCharLimit = STORY_CARD_VISIBLE_CHAR_LIMIT,
 }: {
   story: Story;
   sample?: boolean;
   showReviewNotes?: boolean;
+  /** Used by layout measurement; defaults to visible card limit. */
+  narrativeCharLimit?: number;
 }) {
   const name = story.name.trim() || "Name";
   const property = story.propertyName.trim();
@@ -210,9 +200,11 @@ export function CardFront({
   const narrative = story.narrative.trim();
   const narrativeFullLength = story.narrative.length;
   const reviewOn = showReviewNotes && !sample;
+  const { paragraphs: narrativeParagraphs } = narrativeForCard(narrative, narrativeCharLimit);
 
   return (
     <article className="a5-sheet relative flex h-[148mm] flex-col px-[5.5mm] pt-[2.5mm] pb-[4mm] text-center text-[#1c3330]">
+      <CardBottomClouds />
       {sample ? (
         <p className="absolute top-[3.2mm] right-[5mm] -rotate-6 border border-dashed border-[#8c6239] px-1.5 py-0.5 text-[8px] tracking-[0.14em] text-[#8c6239] uppercase">
           Sample
@@ -228,8 +220,8 @@ export function CardFront({
 
       <CardPhotos photos={story.photos} />
 
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="px-[1mm] pt-1 text-center">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="shrink-0 px-[1mm] pt-1 text-center">
           <h2 className={`font-display leading-none text-[#1a3f36] ${name.length > 18 ? "text-[1.7rem]" : "text-[2.15rem]"}`}>{name}</h2>
           {meta ? <p className="mt-1 text-[12px] tracking-[0.16em] text-[#3d4f48] uppercase">{meta}</p> : null}
           {since ? <p className="font-serif mt-0.5 text-[13px] text-[#8a623c] italic">With Mandara since {since}</p> : null}
@@ -240,15 +232,28 @@ export function CardFront({
           ) : (
             <p className="font-serif mt-1.5 text-[18px] font-semibold text-[#7a6d5e] italic">{CARD_QUOTE_PLACEHOLDER}</p>
           )}
-          {narrative ? (
-            <p className="font-serif mt-1.5 text-left text-[13px] leading-snug text-[#243833]" style={clampLines(6)}>
-              {narrative}
-            </p>
-          ) : null}
         </div>
 
+        {narrativeParagraphs.length > 0 ? (
+          <div
+            className="h-0 min-h-0 flex-1 overflow-hidden px-[1mm] pt-1"
+            data-card-narrative-shell
+          >
+            <div
+              className="font-serif space-y-1.5 text-left text-[13px] leading-[1.38] text-[#243833]"
+              data-card-narrative
+            >
+              {narrativeParagraphs.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="h-0 min-h-0 flex-1 overflow-hidden" data-card-narrative-shell />
+        )}
+
         {story.events.length > 0 ? (
-          <div className="mt-auto shrink-0 pt-1.5">
+          <div className="mt-auto shrink-0 pt-1">
             <Timeline events={story.events} />
           </div>
         ) : null}

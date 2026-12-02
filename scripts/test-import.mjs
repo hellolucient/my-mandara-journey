@@ -7,6 +7,12 @@ const cases = [
 ];
 
 async function main() {
+  const { formatNarrativeParagraphs, truncateNarrativeAtSentence } = await import("../src/lib/card-narrative.ts");
+  const paras = formatNarrativeParagraphs("One. Two. Three. Four. Five.");
+  if (paras.length < 2) throw new Error("formatNarrativeParagraphs should split sentences");
+  const trunc = truncateNarrativeAtSentence("Alpha. Beta. Gamma.", 12);
+  if (!trunc.truncated || !trunc.text.startsWith("Alpha.")) throw new Error("truncateNarrativeAtSentence");
+
   const { stripPhotoCaptionsFromNarrative } = await import("../src/lib/photo-caption.ts");
   const captionCases = [
     ["Before After\nShe joined in 2020.", "She joined in 2020."],
