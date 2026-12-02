@@ -1,19 +1,25 @@
-import { CARD_PHOTO_BAND_MM, MANDARA_CLOUD_IMAGE } from "@/lib/card-constants";
+import {
+  CARD_PHOTO_BAND_MM,
+  CARD_PHOTO_FLANK_MM,
+  MANDARA_CLOUD_ASPECT,
+  MANDARA_CLOUD_IMAGE_LEFT,
+  MANDARA_CLOUD_IMAGE_RIGHT,
+} from "@/lib/card-constants";
 import { MAX_PHOTOS, type StoryPhoto } from "@/lib/types";
 
 const PHOTO_MAX_H_MM = 50;
-const CLOUD_SIDE_MM = 26;
 
 function CloudSlot({ side }: { side: "left" | "right" }) {
-  const mirror = side === "right" ? "scale-x-[-1]" : "";
+  const src = side === "left" ? MANDARA_CLOUD_IMAGE_LEFT : MANDARA_CLOUD_IMAGE_RIGHT;
   return (
-    <div className={`flex h-full w-full items-center justify-center overflow-hidden px-0.5 ${mirror}`} aria-hidden>
+    <div className="flex h-full w-full items-center justify-center overflow-hidden" aria-hidden>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={MANDARA_CLOUD_IMAGE}
+        src={src}
         alt=""
         draggable={false}
-        className="h-[22mm] w-auto max-w-full object-contain mix-blend-multiply"
+        className="block h-full max-h-[51mm] w-auto max-w-full object-contain object-center"
+        style={{ aspectRatio: String(MANDARA_CLOUD_ASPECT) }}
       />
     </div>
   );
@@ -36,30 +42,29 @@ function PhotoFrame({ photo }: { photo: StoryPhoto }) {
 
 export function CardPhotoBand({ photos }: { photos: StoryPhoto[] }) {
   const shown = photos.slice(0, MAX_PHOTOS);
+  const flank = CARD_PHOTO_FLANK_MM;
 
   return (
     <div
-      className="grid w-full shrink-0 grid-cols-[26mm_minmax(0,1fr)_26mm] items-center gap-x-1 overflow-hidden py-0.5"
+      className="grid w-full shrink-0 items-stretch gap-x-0.5 overflow-hidden py-0.5"
       data-photo-band="fixed"
       style={{
         height: `${CARD_PHOTO_BAND_MM}mm`,
-        gridTemplateColumns: `${CLOUD_SIDE_MM}mm minmax(0, 1fr) ${CLOUD_SIDE_MM}mm`,
+        gridTemplateColumns: `${flank}mm minmax(0, 1fr) ${flank}mm`,
       }}
     >
       <CloudSlot side="left" />
-      <div className="flex min-h-0 min-w-0 items-center justify-center overflow-hidden">
+      <div className="flex min-h-0 min-w-0 items-center justify-center overflow-hidden px-0.5">
         {shown.length === 0 ? null : shown.length === 1 ? (
           <PhotoFrame photo={shown[0]} />
         ) : shown.length === 2 ? (
-          <div className="flex w-full min-w-0 items-center justify-center gap-1.5 px-0.5">
+          <div className="flex w-full min-w-0 items-center justify-center gap-1.5">
             {shown.map((photo, index) => (
-              <div key={index} className="flex min-w-0 max-w-[calc(50%-0.5mm)] flex-1 justify-center">
-                <PhotoFrame photo={photo} />
-              </div>
+              <TwoUpPhoto key={index} photo={photo} />
             ))}
           </div>
         ) : (
-          <div className="grid w-full min-w-0 grid-cols-3 items-center justify-items-center gap-1 px-0.5">
+          <div className="grid w-full min-w-0 grid-cols-3 items-center justify-items-center gap-1">
             {shown.map((photo, index) => (
               <PhotoFrame key={index} photo={photo} />
             ))}
@@ -67,6 +72,14 @@ export function CardPhotoBand({ photos }: { photos: StoryPhoto[] }) {
         )}
       </div>
       <CloudSlot side="right" />
+    </div>
+  );
+}
+
+function TwoUpPhoto({ photo }: { photo: StoryPhoto }) {
+  return (
+    <div className="flex min-w-0 max-w-[calc(50%-0.5mm)] flex-1 justify-center">
+      <PhotoFrame photo={photo} />
     </div>
   );
 }

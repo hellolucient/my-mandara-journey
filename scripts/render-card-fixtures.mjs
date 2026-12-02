@@ -12,18 +12,7 @@ const shots = [
 
 async function waitFit(page) {
   await page.waitForSelector(".a5-sheet[data-card-ready]", { timeout: 30_000 });
-  await page.waitForTimeout(150);
-}
-
-async function bandDeadSpace(page, id) {
-  return page.evaluate((fixtureId) => {
-    const root = document.querySelector(`#${fixtureId} .a5-sheet`);
-    const shell = root?.querySelector("[data-card-narrative-shell]");
-    const inner = root?.querySelector("[data-card-narrative]");
-    if (!shell || !inner) return null;
-    const gap = shell.clientHeight - inner.scrollHeight;
-    return { shellH: shell.clientHeight, innerH: inner.scrollHeight, gapPx: gap };
-  }, id);
+  await page.waitForTimeout(200);
 }
 
 async function main() {
@@ -36,8 +25,32 @@ async function main() {
     const card = page.locator(`#${id} .a5-sheet`);
     await card.scrollIntoViewIfNeeded();
     await waitFit(page);
-    const metrics = await bandDeadSpace(page, id);
-    console.log(id, metrics);
+    const anchors = await page.evaluate((fixtureId) => {
+      const root = document.getElementById(fixtureId);
+      const sheet = root?.querySelector(".a5-sheet");
+      const relTop = (sel) => {
+        const el = root?.querySelector(sel);
+        if (!sheet || !el) return null;
+        return Math.round(el.getBoundingClientRect().top - sheet.getBoundingClientRect().top);
+      };
+      return {
+        photo: relTop("[data-photo-band]"),
+        identity: relTop("[data-card-identity]"),
+        story: relTop("[data-card-story-box]"),
+      };
+    }, id);
+    console.log(id, "y-anchors", anchors);
+    const clip = await page.evaluate((fixtureId) => {
+      const story = document.querySelector(`#${fixtureId} [data-card-narrative]`);
+      const box = document.querySelector(`#${fixtureId} [data-card-story-box]`);
+      const scroll = story?.parentElement;
+      if (!box || !story || !scroll) return null;
+      return {
+        overflow: story.scrollHeight - scroll.clientHeight,
+        hasEllipsis: story.textContent?.includes("…"),
+      };
+    }, id);
+    console.log(id, clip);
     await card.screenshot({ path: `${outDir}/${file}` });
     console.log(`wrote ${outDir}/${file}`);
   }
