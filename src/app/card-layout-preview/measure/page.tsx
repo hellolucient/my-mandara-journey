@@ -37,7 +37,7 @@ export default async function MeasurePage({
   return (
     <div className="bg-[#e8e0d4] p-4">
       <div id="measure-fit">
-        <CardFront story={story} showReviewNotes narrativeCharLimit={1_000_000} />
+        <CardFront story={story} showReviewNotes />
       </div>
     </div>
   );

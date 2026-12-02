@@ -20,7 +20,15 @@ function testSvg(w: number, h: number, label: string): StoryPhoto {
 const portrait = testSvg(360, 480, "Portrait");
 const landscape = testSvg(520, 320, "Landscape");
 
-function baseStory(photos: StoryPhoto[], name: string): Story {
+function longNarrative(chars: number): string {
+  const unit =
+    "She began with Mandara in Bali, grew with the team in Malé, and supported her family at home. ";
+  let text = "";
+  while (text.length < chars) text += unit;
+  return text.slice(0, chars).trim();
+}
+
+function baseStory(photos: StoryPhoto[], name: string, narrativeChars: number, quote = ""): Story {
   return {
     id: "fixture",
     managerId: "",
@@ -31,8 +39,8 @@ function baseStory(photos: StoryPhoto[], name: string): Story {
     placeId: "male",
     sinceLabel: "2024-01",
     pronoun: "she",
-    quote: "",
-    narrative: "Short fixture narrative for vertical balance checks on the Mandara wall card.",
+    quote,
+    narrative: longNarrative(narrativeChars),
     importFlags: [],
     narrativeIsDraft: false,
     photos,
@@ -42,30 +50,22 @@ function baseStory(photos: StoryPhoto[], name: string): Story {
 }
 
 const fixtures: { id: string; label: string; story: Story; review?: boolean }[] = [
-  { id: "one-portrait", label: "1 × portrait", story: baseStory([portrait], "One portrait") },
   {
-    id: "two-portrait",
-    label: "2 × portrait",
-    story: baseStory([portrait, testSvg(360, 480, "Portrait B")], "Two portraits"),
+    id: "verify-dinda-2-landscape",
+    label: "Dinda-style · 2 landscape · 1,262 chars · short quote",
+    story: baseStory([landscape, landscape], "Kadek Dinda", 1262, "Every step with Mandara matters."),
+    review: true,
   },
   {
-    id: "two-landscape",
-    label: "2 × landscape",
-    story: baseStory([landscape, landscape], "Two landscapes"),
+    id: "verify-putri-1-portrait",
+    label: "Putri-style · 1 portrait · 1,089 chars",
+    story: baseStory([portrait], "Putri Divandia", 1089),
+    review: true,
   },
   {
-    id: "three-mix",
-    label: "3 × mixed",
-    story: baseStory([landscape, portrait, landscape], "Three photos"),
-  },
-  {
-    id: "review-badges",
-    label: "Review overlay",
-    story: {
-      ...baseStory([portrait], "Review notes"),
-      quote: "Every journey is a step forward.",
-      narrative: "x".repeat(600),
-    },
+    id: "verify-meisya-2-portrait",
+    label: "Meisya-style · 2 portrait · 1,202 chars",
+    story: baseStory([portrait, testSvg(360, 480, "Portrait B")], "Luh Meisya", 1202),
     review: true,
   },
 ];
@@ -73,7 +73,9 @@ const fixtures: { id: string; label: string; story: Story; review?: boolean }[] 
 export default function CardLayoutPreviewPage() {
   return (
     <div className="min-h-screen space-y-10 bg-[#e8e0d4] p-6">
-      <p className="text-center text-xs tracking-[0.2em] text-[#6d6458] uppercase">Local card layout fixtures (noindex)</p>
+      <p className="text-center text-xs tracking-[0.2em] text-[#6d6458] uppercase">
+        Trent verification fixtures (no timeline, render-fit narrative)
+      </p>
       {fixtures.map(({ id, label, story, review }) => (
         <figure key={id} id={id} className="mx-auto w-full max-w-[54rem]">
           <figcaption className="mb-2 text-sm text-[#1e4038]">{label}</figcaption>

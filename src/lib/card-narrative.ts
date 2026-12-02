@@ -17,39 +17,43 @@ export function formatNarrativeParagraphs(narrative: string): string[] {
   for (const block of source) {
     const sentences = splitSentences(block.replace(/\n/g, " ").replace(/\s+/g, " "));
     let i = 0;
+    let group = 0;
     while (i < sentences.length) {
-      const take = sentences.length - i === 1 ? 1 : (i + 2) % 3 === 0 ? 3 : 2;
-      const chunk = sentences.slice(i, i + Math.min(take, sentences.length - i));
+      const remaining = sentences.length - i;
+      const take = remaining <= 1 ? 1 : group % 2 === 0 ? 2 : 3;
+      const chunk = sentences.slice(i, i + Math.min(take, remaining));
       out.push(chunk.join(" "));
       i += chunk.length;
+      group += 1;
     }
   }
-  return out;
+  return out.filter(Boolean);
 }
 
-export function truncateNarrativeAtSentence(narrative: string, maxChars: number): { text: string; truncated: boolean } {
+export function wordTrimWithEllipsis(text: string, maxChars: number): { body: string; ellipsis: boolean } {
+  const trimmed = text.trim();
+  if (trimmed.length <= maxChars) return { body: trimmed, ellipsis: false };
+  let cut = trimmed.slice(0, maxChars);
+  const sp = cut.lastIndexOf(" ");
+  if (sp > maxChars * 0.45) cut = cut.slice(0, sp);
+  return { body: cut.trimEnd(), ellipsis: true };
+}
+
+export function paragraphsFromNarrative(narrative: string, maxChars?: number): string[] {
   const trimmed = narrative.trim();
-  if (trimmed.length <= maxChars) return { text: trimmed, truncated: false };
-
-  const sentences = splitSentences(trimmed.replace(/\n\s*\n/g, " ").replace(/\s+/g, " "));
-  let acc = "";
-  for (const sentence of sentences) {
-    const next = acc ? `${acc} ${sentence}` : sentence;
-    if (next.length > maxChars) break;
-    acc = next;
+  if (!trimmed) return [];
+  if (maxChars === undefined) return formatNarrativeParagraphs(trimmed);
+  const { body, ellipsis } = wordTrimWithEllipsis(trimmed, maxChars);
+  const paras = formatNarrativeParagraphs(body);
+  if (ellipsis && paras.length > 0) {
+    const last = paras.length - 1;
+    paras[last] = `${paras[last]}…`;
   }
-  if (acc.length >= Math.min(80, maxChars * 0.15)) {
-    return { text: acc, truncated: true };
-  }
-  const hard = trimmed.slice(0, maxChars);
-  const lastSpace = hard.lastIndexOf(" ");
-  return {
-    text: lastSpace > 40 ? hard.slice(0, lastSpace) : hard,
-    truncated: true,
-  };
+  return paras;
 }
 
-export function narrativeForCard(narrative: string, maxChars: number): { paragraphs: string[]; truncated: boolean } {
-  const { text, truncated } = truncateNarrativeAtSentence(narrative, maxChars);
-  return { paragraphs: formatNarrativeParagraphs(text), truncated };
+/** @deprecated sentence-based cap; cards now measure fit at render time */
+export function truncateNarrativeAtSentence(narrative: string, maxChars: number): { text: string; truncated: boolean } {
+  const { body, ellipsis } = wordTrimWithEllipsis(narrative, maxChars);
+  return { text: body, truncated: ellipsis };
 }

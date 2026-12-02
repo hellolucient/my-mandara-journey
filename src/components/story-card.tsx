@@ -1,16 +1,17 @@
-import { MandaraCloudMotif } from "@/components/mandara-cloud-motif";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { CardNarrativeFit } from "@/components/card-narrative-fit";
+import { CardCornerClouds, CardPhotoBand } from "@/components/card-photo-band";
 import { Mark } from "@/components/mark";
 import { SheetScaler } from "@/components/sheet-scaler";
-import { CARD_QUOTE_PLACEHOLDER, STORY_CARD_VISIBLE_CHAR_LIMIT } from "@/lib/card-constants";
-import { narrativeForCard } from "@/lib/card-narrative";
+import { CARD_QUOTE_PLACEHOLDER, STORY_CARD_EDITOR_HINT_CHARS } from "@/lib/card-constants";
 import {
   DOT_COLORS,
-  MAX_PHOTOS,
   formatEventDate,
   formatSince,
   type Story,
   type StoryEvent,
-  type StoryPhoto,
 } from "@/lib/types";
 
 function clampLines(lines: number) {
@@ -20,90 +21,6 @@ function clampLines(lines: number) {
     WebkitLineClamp: lines,
     overflow: "hidden",
   };
-}
-
-const PHOTO_MAX_H_MM = 52;
-
-const PHOTO_BAND_ROW =
-  "mt-1 flex h-[54mm] w-full items-center justify-center gap-2 rounded-2xl bg-[#ebe4d6]/20 px-2 py-0.5";
-
-/** Frame hugs image bounds (natural aspect, no letterbox plate). */
-function TightPhotoFrame({ photo }: { photo: StoryPhoto }) {
-  return (
-    <div className="inline-block max-h-full max-w-full shrink-0 overflow-hidden rounded-[10px] border border-[#c4b59a] bg-[#f7f3ea]/50 p-px shadow-[0_1px_3px_rgba(30,64,56,0.1)]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={photo.src}
-        alt=""
-        draggable={false}
-        className="block h-auto w-auto max-w-full object-contain"
-        style={{ maxHeight: `${PHOTO_MAX_H_MM}mm` }}
-      />
-    </div>
-  );
-}
-
-function PhotoBandDecor({ side }: { side: "left" | "right" }) {
-  const mirror = side === "right" ? "scale-x-[-1]" : "";
-  return (
-    <div className={`flex min-h-0 flex-1 items-center justify-center px-0.5 ${mirror}`} aria-hidden>
-      <MandaraCloudMotif className="h-[21mm] w-[28mm] max-w-[32%]" opacity={0.5} />
-    </div>
-  );
-}
-
-function CardBottomClouds() {
-  return (
-  <>
-      <MandaraCloudMotif
-        className="pointer-events-none absolute bottom-[5.5mm] left-[6mm] h-[9mm] w-[12mm]"
-        opacity={0.28}
-      />
-      <MandaraCloudMotif
-        className="pointer-events-none absolute right-[7mm] bottom-[8mm] h-[7mm] w-[9.5mm]"
-        opacity={0.22}
-      />
-    </>
-  );
-}
-
-function CardPhotos({ photos }: { photos: StoryPhoto[] }) {
-  const shown = photos.slice(0, MAX_PHOTOS);
-  if (shown.length === 0) return null;
-
-  if (shown.length === 1) {
-    return (
-      <div className={PHOTO_BAND_ROW}>
-        <PhotoBandDecor side="left" />
-        <TightPhotoFrame photo={shown[0]} />
-        <PhotoBandDecor side="right" />
-      </div>
-    );
-  }
-
-  if (shown.length === 2) {
-    return (
-      <div className={PHOTO_BAND_ROW}>
-        <PhotoBandDecor side="left" />
-        <div className="flex shrink-0 items-center justify-center gap-2">
-          {shown.map((photo, index) => (
-            <TightPhotoFrame key={index} photo={photo} />
-          ))}
-        </div>
-        <PhotoBandDecor side="right" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-1 grid h-[54mm] w-full grid-cols-3 items-center gap-2 rounded-2xl bg-[#ebe4d6]/20 px-2 py-0.5">
-      {shown.map((photo, index) => (
-        <div key={index} className="flex h-full items-center justify-center">
-          <TightPhotoFrame photo={photo} />
-        </div>
-      ))}
-    </div>
-  );
 }
 
 function TimelineRow({ events, offset }: { events: StoryEvent[]; offset: number }) {
@@ -153,19 +70,21 @@ function ReviewNotes({
   show,
   narrativeLength,
   hasQuote,
+  fitChars,
 }: {
   show: boolean;
   narrativeLength: number;
   hasQuote: boolean;
+  fitChars: number;
 }) {
   if (!show) return null;
-  const overLimit = narrativeLength > STORY_CARD_VISIBLE_CHAR_LIMIT;
+  const overLimit = fitChars > 0 && narrativeLength > fitChars;
   if (!overLimit && !hasQuote) return null;
   return (
-    <div className="absolute top-[3mm] left-[5mm] z-10 flex max-w-[78%] flex-col items-start gap-2.5 text-left">
+    <div className="absolute top-[58mm] left-[5mm] z-10 flex max-w-[80%] flex-col items-start gap-2.5 text-left">
       {overLimit ? (
         <p className="rounded border border-[#c4784a] bg-[#fff4e8] px-2 py-1 text-[8.5px] font-semibold leading-snug text-[#7a3d12]">
-          Story limit {STORY_CARD_VISIBLE_CHAR_LIMIT} characters — this story uses{" "}
+          Fits about {fitChars.toLocaleString("en-US")} characters — this story uses{" "}
           {narrativeLength.toLocaleString("en-US")}
         </p>
       ) : null}
@@ -182,14 +101,19 @@ export function CardFront({
   story,
   sample = false,
   showReviewNotes = false,
-  narrativeCharLimit = STORY_CARD_VISIBLE_CHAR_LIMIT,
 }: {
   story: Story;
   sample?: boolean;
   showReviewNotes?: boolean;
-  /** Used by layout measurement; defaults to visible card limit. */
-  narrativeCharLimit?: number;
 }) {
+  const [fitChars, setFitChars] = useState(0);
+  const [cornerStrength, setCornerStrength] = useState<"normal" | "strong">("normal");
+  const articleRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (fitChars > 0) articleRef.current?.setAttribute("data-fit-chars", String(fitChars));
+  }, [fitChars]);
+
   const name = story.name.trim() || "Name";
   const property = story.propertyName.trim();
   const location = story.locationLabel.trim();
@@ -200,25 +124,32 @@ export function CardFront({
   const narrative = story.narrative.trim();
   const narrativeFullLength = story.narrative.length;
   const reviewOn = showReviewNotes && !sample;
-  const { paragraphs: narrativeParagraphs } = narrativeForCard(narrative, narrativeCharLimit);
 
   return (
-    <article className="a5-sheet relative flex h-[148mm] flex-col px-[5.5mm] pt-[2.5mm] pb-[4mm] text-center text-[#1c3330]">
-      <CardBottomClouds />
+    <article
+      ref={articleRef}
+      className="a5-sheet relative flex h-[148mm] flex-col px-[5.5mm] pt-[2.5mm] pb-[4mm] text-center text-[#1c3330]"
+    >
+      <CardCornerClouds strength={cornerStrength} />
       {sample ? (
         <p className="absolute top-[3.2mm] right-[5mm] -rotate-6 border border-dashed border-[#8c6239] px-1.5 py-0.5 text-[8px] tracking-[0.14em] text-[#8c6239] uppercase">
           Sample
         </p>
       ) : null}
 
-      <ReviewNotes show={reviewOn} narrativeLength={narrativeFullLength} hasQuote={Boolean(quote)} />
+      <ReviewNotes
+        show={reviewOn}
+        narrativeLength={narrativeFullLength}
+        hasQuote={Boolean(quote)}
+        fitChars={fitChars}
+      />
 
-      <p className="flex items-center justify-center gap-1.5 text-[8px] font-medium tracking-[0.22em] text-[#1e4038] uppercase">
+      <p className="flex shrink-0 items-center justify-center gap-1.5 text-[8px] font-medium tracking-[0.22em] text-[#1e4038] uppercase">
         <Mark className="size-4" />
         Our Mandara journey
       </p>
 
-      <CardPhotos photos={story.photos} />
+      <CardPhotoBand photos={story.photos} onCornerStrength={setCornerStrength} />
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="shrink-0 px-[1mm] pt-1 text-center">
@@ -234,23 +165,7 @@ export function CardFront({
           )}
         </div>
 
-        {narrativeParagraphs.length > 0 ? (
-          <div
-            className="h-0 min-h-0 flex-1 overflow-hidden px-[1mm] pt-1"
-            data-card-narrative-shell
-          >
-            <div
-              className="font-serif space-y-1.5 text-left text-[13px] leading-[1.38] text-[#243833]"
-              data-card-narrative
-            >
-              {narrativeParagraphs.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="h-0 min-h-0 flex-1 overflow-hidden" data-card-narrative-shell />
-        )}
+        <CardNarrativeFit narrative={narrative} onFitMeasured={setFitChars} />
 
         {story.events.length > 0 ? (
           <div className="mt-auto shrink-0 pt-1">
@@ -291,3 +206,5 @@ export function StorySheets({
     </div>
   );
 }
+
+export { STORY_CARD_EDITOR_HINT_CHARS };

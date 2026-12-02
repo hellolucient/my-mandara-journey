@@ -5,11 +5,29 @@ const base = process.env.CARD_CAPTURE_BASE ?? "http://127.0.0.1:3001";
 const outDir = "/opt/cursor/artifacts";
 
 const shots = [
-  { id: "one-portrait", file: "card-fixture-1-portrait.png" },
-  { id: "two-portrait", file: "card-fixture-2-portrait.png" },
-  { id: "two-landscape", file: "card-fixture-2-landscape.png" },
-  { id: "three-mix", file: "card-fixture-3-mixed.png" },
+  { id: "verify-dinda-2-landscape", file: "card-verify-dinda-2-landscape.png" },
+  { id: "verify-putri-1-portrait", file: "card-verify-putri-1-portrait.png" },
+  { id: "verify-meisya-2-portrait", file: "card-verify-meisya-2-portrait.png" },
 ];
+
+async function waitFit(page) {
+  await page.waitForFunction(
+    () => document.querySelector(".a5-sheet[data-narrative-fit-ready]"),
+    { timeout: 30_000 },
+  );
+  await page.waitForTimeout(150);
+}
+
+async function bandDeadSpace(page, id) {
+  return page.evaluate((fixtureId) => {
+    const root = document.querySelector(`#${fixtureId} .a5-sheet`);
+    const shell = root?.querySelector("[data-card-narrative-shell]");
+    const inner = root?.querySelector("[data-card-narrative]");
+    if (!shell || !inner) return null;
+    const gap = shell.clientHeight - inner.scrollHeight;
+    return { shellH: shell.clientHeight, innerH: inner.scrollHeight, gapPx: gap };
+  }, id);
+}
 
 async function main() {
   await mkdir(outDir, { recursive: true });
@@ -20,6 +38,12 @@ async function main() {
   for (const { id, file } of shots) {
     const card = page.locator(`#${id} .a5-sheet`);
     await card.scrollIntoViewIfNeeded();
+    await waitFit(page);
+    const metrics = await bandDeadSpace(page, id);
+    const fitChars = await page.evaluate((fixtureId) => {
+      return document.querySelector(`#${fixtureId} .a5-sheet`)?.getAttribute("data-fit-chars") ?? "?";
+    }, id);
+    console.log(id, { ...metrics, fitChars });
     await card.screenshot({ path: `${outDir}/${file}` });
     console.log(`wrote ${outDir}/${file}`);
   }

@@ -11,7 +11,7 @@ async function main() {
   const paras = formatNarrativeParagraphs("One. Two. Three. Four. Five.");
   if (paras.length < 2) throw new Error("formatNarrativeParagraphs should split sentences");
   const trunc = truncateNarrativeAtSentence("Alpha. Beta. Gamma.", 12);
-  if (!trunc.truncated || !trunc.text.startsWith("Alpha.")) throw new Error("truncateNarrativeAtSentence");
+  if (!trunc.truncated || !trunc.text.startsWith("Alpha")) throw new Error("truncateNarrativeAtSentence");
 
   const { stripPhotoCaptionsFromNarrative } = await import("../src/lib/photo-caption.ts");
   const captionCases = [

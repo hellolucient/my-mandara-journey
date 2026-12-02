@@ -44,6 +44,10 @@ export function ExportPanel({ stories }: { stories: StoryRow[] }) {
       for (const id of ids) {
         const node = document.getElementById(`card-export-${id}`);
         if (!node) continue;
+        for (let attempt = 0; attempt < 40; attempt++) {
+          if (node.querySelector("[data-narrative-fit-ready]")) break;
+          await new Promise((r) => setTimeout(r, 75));
+        }
         const dataUrl = await toPng(node, { pixelRatio: 2, cacheBust: true });
         if (!first) pdf.addPage("a5", "landscape");
         first = false;
