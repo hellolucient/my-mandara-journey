@@ -122,16 +122,31 @@ type RawDoc = { paragraphs: string[]; images: Uint8Array[] };
 async function readDocxBuffer(buffer: Buffer): Promise<RawDoc> {
   const zip = await JSZip.loadAsync(buffer);
   const images: Uint8Array[] = [];
-  const media = zip.folder("word/media");
-  if (media) {
-    const names = Object.keys(media.files).filter((n) => /\.(jpe?g|png|gif|webp)$/i.test(n));
-    names.sort();
-    for (const name of names) {
-      const file = media.file(name);
-      if (!file) continue;
-      const data = await file.async("uint8array");
-      images.push(data);
+  const mediaPaths = Object.keys(zip.files).filter((n) => /^word\/media\/.+\.(jpe?g|png|gif|webp)$/i.test(n));
+  const ordered: string[] = [];
+  try {
+    const docXml = (await zip.file("word/document.xml")?.async("string")) ?? "";
+    const relsXml = (await zip.file("word/_rels/document.xml.rels")?.async("string")) ?? "";
+    const targets = new Map<string, string>();
+    for (const m of relsXml.matchAll(/<Relationship\b[^>]*>/g)) {
+      const id = m[0].match(/\bId="([^"]+)"/)?.[1];
+      const target = m[0].match(/\bTarget="([^"]+)"/)?.[1];
+      if (id && target) targets.set(id, target);
     }
+    for (const m of docXml.matchAll(/<a:blip\b[^>]*\br:embed="([^"]+)"/g)) {
+      const target = targets.get(m[1]);
+      if (!target) continue;
+      const path = target.startsWith("/") ? target.slice(1) : `word/${target}`;
+      if (mediaPaths.includes(path) && !ordered.includes(path)) ordered.push(path);
+    }
+  } catch {}
+  const rest = mediaPaths
+    .filter((n) => !ordered.includes(n))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  for (const name of [...ordered, ...rest]) {
+    const file = zip.file(name);
+    if (!file) continue;
+    images.push(await file.async("uint8array"));
   }
   const result = await mammoth.extractRawText({ buffer });
   const paragraphs = result.value
@@ -216,7 +231,8 @@ export async function parseProfileDocx(buffer: Buffer, sourceFile: string): Prom
   if (!sinceLabel) flags.push("With Mandara since not found.");
 
   const pronoun = fields.pronoun ? parsePronoun(fields.pronoun) : "she";
-  if (!fields.pronoun?.trim()) flags.push("Pronoun not found — using she.");
+  const storyPresent = Boolean((fields.narrative ?? "").trim());
+  if (!fields.pronoun?.trim() && !storyPresent) flags.push("Pronoun not found — using she.");
 
   const quote = (fields.quote ?? "").trim();
   if (!quote) flags.push("Quote not found.");
