@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 
 const src = fileURLToPath(new URL("../public/mandara-cloud.jpg", import.meta.url));
 const out = fileURLToPath(new URL("../public/mandara-cloud.png", import.meta.url));
-const outFlip = fileURLToPath(new URL("../public/mandara-cloud-right.png", import.meta.url));
 
 const { data, info } = await sharp(src)
   .ensureAlpha()
@@ -27,5 +26,4 @@ const png = await sharp(data, {
   .toBuffer();
 
 writeFileSync(out, png);
-writeFileSync(outFlip, await sharp(png).flip(true).toBuffer());
-console.log("wrote", out, outFlip);
+console.log("wrote", out);

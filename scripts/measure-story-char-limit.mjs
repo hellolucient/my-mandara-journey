@@ -1,5 +1,5 @@
 /**
- * Measures STORY_CARD_CHAR_LIMIT (worst-case + fixture-shaped prose must fit).
+ * Measures STORY_CARD_CHAR_LIMIT_A and STORY_CARD_CHAR_LIMIT_B.
  */
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -42,22 +42,11 @@ async function fitsOnPage(page, paragraphs) {
   );
 }
 
-async function allFit(page, charCount) {
-  const samples = [
-    repeatUnit(WORST_UNIT, charCount + 50),
-    repeatUnit(FIXTURE_UNIT, charCount + 200),
-  ];
-  for (const sample of samples) {
-    const paras = paragraphsFromNarrative(sample, charCount);
-    if (!(await fitsOnPage(page, paras))) return false;
-  }
-  return true;
-}
-
-async function main() {
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
-  await page.goto(`${base}/card-layout-preview/measure-limit`, { waitUntil: "networkidle", timeout: 120_000 });
+async function measureLayout(page, layout) {
+  await page.goto(`${base}/card-layout-preview/measure-limit?layout=${layout}`, {
+    waitUntil: "networkidle",
+    timeout: 120_000,
+  });
   await page.waitForSelector("[data-measure-story-box]");
   await page.evaluate(() => document.fonts?.ready);
   await page.waitForTimeout(400);
@@ -68,19 +57,47 @@ async function main() {
 
   while (lo <= hi) {
     const mid = Math.floor((lo + hi) / 2);
-    if (await allFit(page, mid)) {
+    const samples = [
+      repeatUnit(WORST_UNIT, mid + 50),
+      repeatUnit(FIXTURE_UNIT, mid + 200),
+    ];
+    let ok = true;
+    for (const sample of samples) {
+      const paras = paragraphsFromNarrative(sample, mid);
+      if (!(await fitsOnPage(page, paras))) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) {
       best = mid;
       lo = mid + 1;
     } else hi = mid - 1;
   }
+  return best;
+}
 
+async function main() {
+  const { execSync } = await import("node:child_process");
+  execSync("node scripts/build-measure-bundle.mjs", { stdio: "inherit" });
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+
+  const limitA = await measureLayout(page, "A");
+  const limitB = await measureLayout(page, "B");
   await browser.close();
 
-  console.log("STORY_CARD_CHAR_LIMIT", best);
+  console.log("STORY_CARD_CHAR_LIMIT_A", limitA);
+  console.log("STORY_CARD_CHAR_LIMIT_B", limitB);
 
   const path = fileURLToPath(new URL("../src/lib/card-constants.ts", import.meta.url));
   let src = readFileSync(path, "utf8");
-  src = src.replace(/export const STORY_CARD_CHAR_LIMIT = \d+;/, `export const STORY_CARD_CHAR_LIMIT = ${best};`);
+  src = src.replace(/export const STORY_CARD_CHAR_LIMIT_A = \d+;/, `export const STORY_CARD_CHAR_LIMIT_A = ${limitA};`);
+  src = src.replace(/export const STORY_CARD_CHAR_LIMIT_B = \d+;/, `export const STORY_CARD_CHAR_LIMIT_B = ${limitB};`);
+  src = src.replace(
+    /export const STORY_CARD_CHAR_LIMIT = STORY_CARD_CHAR_LIMIT_A;/,
+    `export const STORY_CARD_CHAR_LIMIT = STORY_CARD_CHAR_LIMIT_A;`,
+  );
   writeFileSync(path, src);
   console.log("Updated", path);
 }

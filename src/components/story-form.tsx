@@ -9,7 +9,7 @@ import { PLACES, placeById } from "@/lib/places";
 import { RESORTS, resortByName } from "@/lib/resorts";
 import { PhotoEditor } from "@/components/framed-photo";
 import { CardFront } from "@/components/story-card";
-import { STORY_CARD_EDITOR_HINT_CHARS } from "@/lib/card-constants";
+import { STORY_CARD_CHAR_LIMIT_A } from "@/lib/card-constants";
 import { SheetScaler } from "@/components/sheet-scaler";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -526,7 +526,7 @@ export function StoryForm({
           />
           <p className="text-xs text-[#7a6d5e]">
             {narrative.length.toLocaleString("en-US")} characters · wall card limit is{" "}
-            {STORY_CARD_EDITOR_HINT_CHARS.toLocaleString("en-US")} characters (fixed story box, no timeline)
+            {STORY_CARD_CHAR_LIMIT_A.toLocaleString("en-US")} characters (layout A, fixed story box)
             {narrativeIsDraft ? (
               <span className="ml-2 font-medium text-[#8a623c]">· Draft from timeline — edit before printing</span>
             ) : null}

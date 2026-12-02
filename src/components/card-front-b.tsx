@@ -1,0 +1,182 @@
+"use client";
+
+import { CardStoryBox } from "@/components/card-story-box";
+import { Mark } from "@/components/mark";
+import { MANDARA_CLOUD_ASPECT, MANDARA_CLOUD_IMAGE, STORY_CARD_CHAR_LIMIT_B, CARD_QUOTE_PLACEHOLDER } from "@/lib/card-constants";
+import {
+  B_HEADER_MM,
+  B_IDENTITY_BLOCK_MM,
+  B_LEFT_COL_MM,
+  B_MAIN_ROW_MM,
+  B_MAX_PHOTOS,
+  B_REVIEW_ROW_MM,
+  B_STORY_BOTTOM_INSET_MM,
+  bStoryBoxHeightMm,
+} from "@/lib/card-layout-b";
+import { formatSince, type Story, type StoryPhoto } from "@/lib/types";
+
+const quoteClampStyle = {
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical" as const,
+  WebkitLineClamp: 3,
+  overflow: "hidden",
+};
+
+function PhotoFrame({ photo }: { photo: StoryPhoto }) {
+  return (
+    <div className="w-full max-w-full overflow-hidden rounded-[10px] border border-[#c4b59a] bg-[#f7f3ea]/50 p-px shadow-[0_1px_3px_rgba(30,64,56,0.1)]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={photo.src}
+        alt=""
+        draggable={false}
+        className="mx-auto block h-auto w-full max-w-full object-contain"
+        style={{ maxHeight: "38mm" }}
+      />
+    </div>
+  );
+}
+
+function ReviewNotes({
+  show,
+  narrativeLength,
+  hasQuote,
+}: {
+  show: boolean;
+  narrativeLength: number;
+  hasQuote: boolean;
+}) {
+  if (!show) return null;
+  const overLimit = narrativeLength > STORY_CARD_CHAR_LIMIT_B;
+  if (!overLimit && !hasQuote) return null;
+  return (
+    <div className="flex max-w-[85%] flex-col items-start gap-1 overflow-hidden text-left">
+      {overLimit ? (
+        <p className="rounded border border-[#c4784a] bg-[#fff4e8] px-2 py-0.5 text-[10px] font-semibold leading-snug text-[#7a3d12]">
+          Limit {STORY_CARD_CHAR_LIMIT_B.toLocaleString("en-US")} characters — this story uses{" "}
+          {narrativeLength.toLocaleString("en-US")}
+        </p>
+      ) : null}
+      {hasQuote ? (
+        <p className="rounded border border-[#1e4038] bg-[#e7efe6] px-2 py-0.5 text-[10px] font-semibold tracking-[0.1em] text-[#1e4038] uppercase">
+          Has quote
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function CardFrontB({
+  story,
+  sample = false,
+  showReviewNotes = false,
+}: {
+  story: Story;
+  sample?: boolean;
+  showReviewNotes?: boolean;
+}) {
+  const name = story.name.trim() || "Name";
+  const property = story.propertyName.trim();
+  const location = story.locationLabel.trim();
+  const showLocation = location && !property.toLowerCase().includes(location.toLowerCase());
+  const meta = [property, showLocation ? location : ""].filter(Boolean).join("  ·  ");
+  const since = formatSince(story.sinceLabel);
+  const quote = story.quote.trim();
+  const narrative = story.narrative.trim();
+  const reviewOn = showReviewNotes && !sample;
+  const photos = story.photos.slice(0, B_MAX_PHOTOS);
+  const storyMm = bStoryBoxHeightMm();
+
+  return (
+    <article
+      className="a5-sheet relative grid h-[148mm] min-h-[148mm] overflow-hidden px-[5.5mm] pt-[2.5mm] pb-[4mm] text-[#1c3330]"
+      style={{
+        gridTemplateRows: `${B_HEADER_MM}mm ${B_REVIEW_ROW_MM}mm ${B_MAIN_ROW_MM}mm`,
+      }}
+      data-card-ready="1"
+      data-card-layout="B"
+    >
+      {sample ? (
+        <p className="absolute top-[3.2mm] right-[5mm] z-10 -rotate-6 border border-dashed border-[#8c6239] px-1.5 py-0.5 text-[8px] tracking-[0.14em] text-[#8c6239] uppercase">
+          Sample
+        </p>
+      ) : null}
+
+      <h1 className="flex h-full min-h-0 items-center justify-center gap-1.5 overflow-hidden text-center text-[8px] font-medium tracking-[0.22em] text-[#1e4038] uppercase">
+        <Mark className="size-4 shrink-0" />
+        Our Mandara journey
+      </h1>
+
+      <div className="flex h-full min-h-0 items-start overflow-hidden" data-card-review-row>
+        <ReviewNotes show={reviewOn} narrativeLength={story.narrative.length} hasQuote={Boolean(quote)} />
+      </div>
+
+      <div
+        className="grid min-h-0 overflow-hidden"
+        style={{ gridTemplateColumns: `${B_LEFT_COL_MM}mm minmax(0, 1fr)` }}
+      >
+        <div className="flex min-h-0 flex-col overflow-hidden pr-1.5">
+          <div
+            className={
+              photos.length === 1
+                ? "flex min-h-0 flex-1 flex-col items-center justify-center gap-1 py-0.5"
+                : "flex shrink-0 flex-col gap-1.5 py-0.5"
+            }
+          >
+            {photos.map((photo, i) => (
+              <PhotoFrame key={i} photo={photo} />
+            ))}
+          </div>
+          <div className="flex min-h-0 flex-1 items-end justify-center overflow-hidden pb-0.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={MANDARA_CLOUD_IMAGE}
+              alt=""
+              draggable={false}
+              className="block w-full max-w-full object-contain object-bottom"
+              style={{ aspectRatio: String(MANDARA_CLOUD_ASPECT) }}
+            />
+          </div>
+        </div>
+
+        <div className="flex min-h-0 min-w-0 flex-col overflow-hidden text-center">
+          <div
+            className="grid shrink-0 grid-rows-[auto_auto_auto_1fr] overflow-hidden px-[1mm] pt-1"
+            style={{ height: `${B_IDENTITY_BLOCK_MM}mm` }}
+            data-card-identity
+          >
+            <h2 className="line-clamp-1 font-display text-[2.15rem] leading-none text-[#1a3f36]">{name}</h2>
+            <p className="mt-1 line-clamp-1 text-[12px] tracking-[0.16em] text-[#3d4f48] uppercase">
+              {meta || "\u00a0"}
+            </p>
+            <p className="font-serif mt-0.5 line-clamp-1 text-[13px] text-[#8a623c] italic">
+              {since ? `With Mandara since ${since}` : "\u00a0"}
+            </p>
+            <div className="mt-1.5 min-h-0 overflow-hidden">
+              {quote ? (
+                <blockquote
+                  className="font-serif text-[18px] leading-snug font-semibold text-[#1e4038] italic"
+                  style={quoteClampStyle}
+                >
+                  “{quote}
+                </blockquote>
+              ) : (
+                <p className="font-serif text-[18px] font-semibold text-[#7a6d5e] italic" style={quoteClampStyle}>
+                  {CARD_QUOTE_PLACEHOLDER}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <CardStoryBox
+            narrative={narrative}
+            heightMm={storyMm}
+            bottomInsetMm={B_STORY_BOTTOM_INSET_MM}
+            charLimit={STORY_CARD_CHAR_LIMIT_B}
+            layout="B"
+          />
+        </div>
+      </div>
+    </article>
+  );
+}

@@ -168,6 +168,12 @@ export async function getStory(id: string): Promise<Story | null> {
   return rows[0] ? toStory(rows[0]) : null;
 }
 
+/** Card preview / capture only (noindex routes). */
+export async function getStoryByIdForPreview(id: string): Promise<Story | null> {
+  const rows = await sql<StoryRow>(`select ${STORY_COLUMNS} from stories where id = $1`, [id]);
+  return rows[0] ? toStory(rows[0]) : null;
+}
+
 export type StoryInput = {
   name: string;
   role: string;

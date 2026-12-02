@@ -1,28 +1,37 @@
-import {
-  CARD_STORY_BOTTOM_INSET_MM,
-  CARD_STORY_BOX_MM,
-  STORY_CARD_CHAR_LIMIT,
-} from "@/lib/card-constants";
 import { paragraphsFromNarrative } from "@/lib/card-narrative";
+import type { WallCardLayout } from "@/lib/card-layout";
 
-export function CardStoryBox({ narrative }: { narrative: string }) {
-  const paragraphs = paragraphsFromNarrative(narrative, STORY_CARD_CHAR_LIMIT);
+export function CardStoryBox({
+  narrative,
+  heightMm,
+  bottomInsetMm,
+  charLimit,
+  layout = "A",
+}: {
+  narrative: string;
+  heightMm: number;
+  bottomInsetMm: number;
+  charLimit: number;
+  layout?: WallCardLayout;
+}) {
+  const paragraphs = paragraphsFromNarrative(narrative, charLimit);
 
   return (
     <div
-      className="box-border flex shrink-0 flex-col overflow-hidden px-[1mm] pt-1"
+      className="card-story-box shrink-0 px-[1mm] pt-1"
       data-card-story-box
+      data-card-layout={layout}
       style={{
-        height: `${CARD_STORY_BOX_MM}mm`,
-        paddingBottom: `${CARD_STORY_BOTTOM_INSET_MM}mm`,
+        height: `${heightMm}mm`,
+        paddingBottom: `${bottomInsetMm}mm`,
       }}
     >
-      <div className="min-h-0 flex-1 overflow-hidden">
+      <div className="card-story-box__scroll">
         <div
           className="font-serif space-y-1.5 text-left text-[13px] leading-[1.38] text-[#243833]"
           data-card-narrative
         >
-          {paragraphs.map((paragraph, index) => (
+          {paragraphs.length === 0 ? null : paragraphs.map((paragraph, index) => (
             <p key={index}>{paragraph}</p>
           ))}
         </div>
