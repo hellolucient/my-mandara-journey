@@ -129,7 +129,7 @@ export function CardFront({
   return (
     <article
       ref={articleRef}
-      className="a5-sheet relative flex h-[148mm] flex-col px-[5.5mm] pt-[2.5mm] pb-[4mm] text-center text-[#1c3330]"
+      className="a5-sheet relative flex h-[148mm] flex-col overflow-hidden px-[5.5mm] pt-[2.5mm] pb-[4mm] text-center text-[#1c3330]"
     >
       {sample ? (
         <p className="absolute top-[3.2mm] right-[5mm] -rotate-6 border border-dashed border-[#8c6239] px-1.5 py-0.5 text-[8px] tracking-[0.14em] text-[#8c6239] uppercase">

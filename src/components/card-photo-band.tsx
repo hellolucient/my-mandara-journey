@@ -6,31 +6,45 @@ import { isLandscapePhoto, probePhotoLandscape } from "@/lib/photo-aspect";
 import { MAX_PHOTOS, type StoryPhoto } from "@/lib/types";
 
 const PHOTO_MAX_H_MM = 52;
+/** In-card flank columns for 2× landscape (inside ~199mm content width). */
+const LANDSCAPE_PAIR_FLANK_MM = 24;
 
 const PHOTO_BAND_ROW =
-  "mt-1 flex h-[54mm] w-full items-center justify-center gap-2 px-1 py-0.5";
+  "mt-1 flex h-[54mm] w-full max-w-full items-center justify-center gap-2 overflow-hidden px-1 py-0.5";
+
+const PHOTO_BAND_LANDSCAPE_PAIR = `mt-1 grid h-[54mm] w-full max-w-full grid-cols-[24mm_minmax(0,1fr)_24mm] items-center gap-x-1 overflow-hidden py-0.5`;
 
 function TightPhotoFrame({
   photo,
   onLayout,
+  landscapePair = false,
 }: {
   photo: StoryPhoto;
   onLayout?: (wide: boolean) => void;
+  landscapePair?: boolean;
 }) {
   return (
-    <div className="inline-block max-h-full max-w-full shrink-0 overflow-hidden rounded-[10px] border border-[#c4b59a] bg-[#f7f3ea]/50 p-px shadow-[0_1px_3px_rgba(30,64,56,0.1)]">
+    <div
+      className={
+        landscapePair
+          ? "flex min-h-0 min-w-0 max-w-[calc(50%-0.75mm)] flex-1 items-center justify-center overflow-hidden"
+          : "inline-block max-h-full max-w-full shrink-0 overflow-hidden"
+      }
+    >
+      <div className="inline-block max-h-full max-w-full overflow-hidden rounded-[10px] border border-[#c4b59a] bg-[#f7f3ea]/50 p-px shadow-[0_1px_3px_rgba(30,64,56,0.1)]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={photo.src}
         alt=""
         draggable={false}
-        className="block h-auto w-auto max-w-full object-contain"
+        className="mx-auto block h-auto w-auto max-w-full object-contain"
         style={{ maxHeight: `${PHOTO_MAX_H_MM}mm` }}
         onLoad={(e) => {
           const img = e.currentTarget;
           onLayout?.(isLandscapePhoto(img.naturalWidth, img.naturalHeight));
         }}
       />
+      </div>
     </div>
   );
 }
@@ -47,11 +61,11 @@ function PhotoBandDecor({ side }: { side: "left" | "right" }) {
 function PhotoBandFlankCloud({ side }: { side: "left" | "right" }) {
   const mirror = side === "right" ? "scale-x-[-1]" : "";
   return (
-    <div
-      className={`flex min-h-0 min-w-[24mm] flex-1 items-end justify-center pb-0.5 ${mirror}`}
-      aria-hidden
-    >
-      <MandaraCloudMotif className="h-[22mm] w-[28mm] max-w-full shrink-0" fillOpacity={0.62} />
+    <div className={`flex h-full w-full items-end justify-center overflow-hidden pb-0.5 ${mirror}`} aria-hidden>
+      <MandaraCloudMotif
+        className="h-[22mm] w-[28mm] max-w-full shrink-0"
+        fillOpacity={0.62}
+      />
     </div>
   );
 }
@@ -100,11 +114,22 @@ export function CardPhotoBand({ photos }: { photos: StoryPhoto[] }) {
   if (shown.length === 2) {
     if (bothLandscapePair) {
       return (
-        <div className={PHOTO_BAND_ROW} data-photo-band="wide-landscape-pair">
+        <div
+          className={PHOTO_BAND_LANDSCAPE_PAIR}
+          data-photo-band="wide-landscape-pair"
+          style={{
+            gridTemplateColumns: `${LANDSCAPE_PAIR_FLANK_MM}mm minmax(0, 1fr) ${LANDSCAPE_PAIR_FLANK_MM}mm`,
+          }}
+        >
           <PhotoBandFlankCloud side="left" />
-          <div className="flex shrink-0 items-center justify-center gap-2">
+          <div className="flex min-w-0 items-center justify-center gap-1.5 overflow-hidden px-0.5">
             {shown.map((photo, index) => (
-              <TightPhotoFrame key={index} photo={photo} onLayout={(wide) => setLayoutAt(index, wide)} />
+              <TightPhotoFrame
+                key={index}
+                photo={photo}
+                landscapePair
+                onLayout={(wide) => setLayoutAt(index, wide)}
+              />
             ))}
           </div>
           <PhotoBandFlankCloud side="right" />
