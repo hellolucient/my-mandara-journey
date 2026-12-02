@@ -3,7 +3,8 @@
  */
 import { chromium } from "playwright";
 import { jsPDF } from "jspdf";
-import { mkdir, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -78,8 +79,8 @@ async function waitForCardImages(page, selector) {
 }
 
 async function main() {
-  await mkdir(dirname(artifactPath), { recursive: true });
-  await mkdir(dirname(storePath), { recursive: true });
+  await mkdir(dirname(artifactPath), { recursive: true }).catch(() => undefined);
+  await mkdir(dirname(storePath), { recursive: true }).catch(() => undefined);
 
   const browser = await chromium.launch();
   const page = await browser.newPage({
