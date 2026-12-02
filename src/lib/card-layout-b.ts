@@ -9,6 +9,9 @@ export const B_SHEET_BODY_MM = 141.5;
 export const B_MAIN_ROW_MM = B_SHEET_BODY_MM - B_HEADER_MM - B_REVIEW_ROW_MM;
 export const B_MAX_PHOTOS = 2;
 
+/** Max height for photos in the left column (consistent across cards). */
+export const B_PHOTO_MAX_MM = 34;
+
 export function bStoryBoxHeightMm(): number {
   return B_MAIN_ROW_MM - B_IDENTITY_BLOCK_MM;
 }

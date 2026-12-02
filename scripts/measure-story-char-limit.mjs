@@ -95,8 +95,8 @@ async function main() {
   src = src.replace(/export const STORY_CARD_CHAR_LIMIT_A = \d+;/, `export const STORY_CARD_CHAR_LIMIT_A = ${limitA};`);
   src = src.replace(/export const STORY_CARD_CHAR_LIMIT_B = \d+;/, `export const STORY_CARD_CHAR_LIMIT_B = ${limitB};`);
   src = src.replace(
-    /export const STORY_CARD_CHAR_LIMIT = STORY_CARD_CHAR_LIMIT_A;/,
-    `export const STORY_CARD_CHAR_LIMIT = STORY_CARD_CHAR_LIMIT_A;`,
+    /export const STORY_CARD_CHAR_LIMIT = STORY_CARD_CHAR_LIMIT_[AB];/,
+    `export const STORY_CARD_CHAR_LIMIT = STORY_CARD_CHAR_LIMIT_B;`,
   );
   writeFileSync(path, src);
   console.log("Updated", path);

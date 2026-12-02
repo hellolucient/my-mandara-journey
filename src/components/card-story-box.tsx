@@ -6,7 +6,7 @@ export function CardStoryBox({
   heightMm,
   bottomInsetMm,
   charLimit,
-  layout = "A",
+  layout = "B",
 }: {
   narrative: string;
   heightMm: number;

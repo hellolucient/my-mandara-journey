@@ -22,7 +22,7 @@ export default async function RealCardPreviewPage({
   searchParams: Promise<{ layout?: string; ids?: string }>;
 }) {
   const sp = await searchParams;
-  const layout: WallCardLayout = sp.layout?.toUpperCase() === "B" ? "B" : "A";
+  const layout: WallCardLayout = sp.layout?.toUpperCase() === "A" ? "A" : "B";
   const ids = (sp.ids ?? DEFAULT_IDS.join(","))
     .split(",")
     .map((id) => id.trim())
@@ -37,7 +37,7 @@ export default async function RealCardPreviewPage({
   return (
     <div className="min-h-screen space-y-10 bg-[#e8e0d4] p-6">
       <p className="text-center text-xs tracking-[0.2em] text-[#6d6458] uppercase">
-        Production stories · layout {layout} · no review chips
+        Production stories · layout {layout} (default B) · no review chips
       </p>
       {stories.map((story) => (
         <figure
@@ -45,8 +45,14 @@ export default async function RealCardPreviewPage({
           id={`real-${layout}-${story.id}`}
           className="mx-auto w-full max-w-[54rem]"
         >
-          <figcaption className="mb-2 text-sm text-[#1e4038]">
+          <figcaption
+            className="mb-2 text-sm text-[#1e4038]"
+            data-since-stored={story.sinceLabel}
+          >
             {story.name} · {layout}
+            <span className="ml-2 text-xs text-[#6d6458]">
+              (since stored: {story.sinceLabel ? `"${story.sinceLabel}"` : "empty string"})
+            </span>
           </figcaption>
           <div className="inline-block w-full">
             <CardFront story={story} layout={layout} showReviewNotes={false} />

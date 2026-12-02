@@ -2,7 +2,7 @@ import { SheetScaler } from "@/components/sheet-scaler";
 import { CardFrontA } from "@/components/card-front-a";
 import { CardFrontB } from "@/components/card-front-b";
 import { getWallCardLayout, type WallCardLayout } from "@/lib/card-layout";
-import { STORY_CARD_CHAR_LIMIT_A } from "@/lib/card-constants";
+import { STORY_CARD_CHAR_LIMIT_B } from "@/lib/card-constants";
 import type { APhotoBandPreset } from "@/lib/card-layout-a";
 import type { Story } from "@/lib/types";
 
@@ -70,4 +70,4 @@ export function StorySheets({
   );
 }
 
-export { STORY_CARD_CHAR_LIMIT_A as STORY_CARD_EDITOR_HINT_CHARS, STORY_CARD_CHAR_LIMIT_A };
+export { STORY_CARD_CHAR_LIMIT_B as STORY_CARD_EDITOR_HINT_CHARS, STORY_CARD_CHAR_LIMIT_B };

@@ -34,7 +34,7 @@ async function main() {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1400, height: 1400 } });
 
-  for (const layout of ["A", "B"]) {
+  for (const layout of ["B"]) {
     const url = `${base}/card-layout-preview/real?layout=${layout}&ids=${IDS.join(",")}`;
     await page.goto(url, { waitUntil: "networkidle", timeout: 180_000 });
     await page.waitForSelector(`[data-card-layout="${layout}"]`, { timeout: 60_000 });

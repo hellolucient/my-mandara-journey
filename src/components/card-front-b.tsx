@@ -9,6 +9,7 @@ import {
   B_LEFT_COL_MM,
   B_MAIN_ROW_MM,
   B_MAX_PHOTOS,
+  B_PHOTO_MAX_MM,
   B_REVIEW_ROW_MM,
   B_STORY_BOTTOM_INSET_MM,
   bStoryBoxHeightMm,
@@ -24,15 +25,68 @@ const quoteClampStyle = {
 
 function PhotoFrame({ photo }: { photo: StoryPhoto }) {
   return (
-    <div className="w-full max-w-full overflow-hidden rounded-[10px] border border-[#c4b59a] bg-[#f7f3ea]/50 p-px shadow-[0_1px_3px_rgba(30,64,56,0.1)]">
+    <div className="w-full max-w-full shrink-0 overflow-hidden rounded-[10px] border border-[#c4b59a] bg-[#f7f3ea]/50 p-px shadow-[0_1px_3px_rgba(30,64,56,0.1)]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={photo.src}
         alt=""
         draggable={false}
         className="mx-auto block h-auto w-full max-w-full object-contain"
-        style={{ maxHeight: "38mm" }}
+        style={{ maxHeight: `${B_PHOTO_MAX_MM}mm` }}
       />
+    </div>
+  );
+}
+
+function CloudFill({ align }: { align: "center" | "end" | "start" }) {
+  const alignClass =
+    align === "end" ? "items-end" : align === "start" ? "items-start" : "items-center";
+  return (
+    <div className={`flex h-full min-h-0 w-full overflow-hidden ${alignClass} justify-center py-0.5`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={MANDARA_CLOUD_IMAGE}
+        alt=""
+        draggable={false}
+        className="block h-auto max-h-full w-full max-w-full object-contain"
+        style={{ aspectRatio: String(MANDARA_CLOUD_ASPECT) }}
+      />
+    </div>
+  );
+}
+
+function LeftPhotoColumn({ photos }: { photos: StoryPhoto[] }) {
+  if (photos.length === 0) {
+    return (
+      <div className="flex h-full min-h-0 flex-col overflow-hidden pr-1.5">
+        <CloudFill align="center" />
+      </div>
+    );
+  }
+  if (photos.length === 1) {
+    return (
+      <div
+        className="grid h-full min-h-0 overflow-hidden pr-1.5"
+        style={{ gridTemplateRows: "1fr auto 1fr" }}
+        data-b-left-col="one-photo"
+      >
+        <CloudFill align="end" />
+        <div className="flex shrink-0 items-center justify-center py-0.5">
+          <PhotoFrame photo={photos[0]} />
+        </div>
+        <CloudFill align="start" />
+      </div>
+    );
+  }
+  return (
+    <div
+      className="grid h-full min-h-0 overflow-hidden pr-1.5"
+      style={{ gridTemplateRows: "auto 1fr auto" }}
+      data-b-left-col="two-photos"
+    >
+      <PhotoFrame photo={photos[0]} />
+      <CloudFill align="center" />
+      <PhotoFrame photo={photos[1]} />
     </div>
   );
 }
@@ -115,29 +169,7 @@ export function CardFrontB({
         className="grid min-h-0 overflow-hidden"
         style={{ gridTemplateColumns: `${B_LEFT_COL_MM}mm minmax(0, 1fr)` }}
       >
-        <div className="flex min-h-0 flex-col overflow-hidden pr-1.5">
-          <div
-            className={
-              photos.length === 1
-                ? "flex min-h-0 flex-1 flex-col items-center justify-center gap-1 py-0.5"
-                : "flex shrink-0 flex-col gap-1.5 py-0.5"
-            }
-          >
-            {photos.map((photo, i) => (
-              <PhotoFrame key={i} photo={photo} />
-            ))}
-          </div>
-          <div className="flex min-h-0 flex-1 items-end justify-center overflow-hidden pb-0.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={MANDARA_CLOUD_IMAGE}
-              alt=""
-              draggable={false}
-              className="block w-full max-w-full object-contain object-bottom"
-              style={{ aspectRatio: String(MANDARA_CLOUD_ASPECT) }}
-            />
-          </div>
-        </div>
+        <LeftPhotoColumn photos={photos} />
 
         <div className="flex min-h-0 min-w-0 flex-col overflow-hidden text-center">
           <div
