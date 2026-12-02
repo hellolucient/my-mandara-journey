@@ -525,8 +525,8 @@ export function StoryForm({
             className="min-h-40 bg-[#f7f3ea] text-base"
           />
           <p className="text-xs text-[#7a6d5e]">
-            {narrative.length.toLocaleString("en-US")} characters · printed fit depends on quote, photos, and timeline
-            (often ~{STORY_CARD_EDITOR_HINT_CHARS}+; review note on the card shows this card&apos;s limit)
+            {narrative.length.toLocaleString("en-US")} characters · wall card limit is{" "}
+            {STORY_CARD_EDITOR_HINT_CHARS.toLocaleString("en-US")} characters (fixed story box, no timeline)
             {narrativeIsDraft ? (
               <span className="ml-2 font-medium text-[#8a623c]">· Draft from timeline — edit before printing</span>
             ) : null}

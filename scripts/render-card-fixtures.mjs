@@ -11,10 +11,7 @@ const shots = [
 ];
 
 async function waitFit(page) {
-  await page.waitForFunction(
-    () => document.querySelector(".a5-sheet[data-narrative-fit-ready]"),
-    { timeout: 30_000 },
-  );
+  await page.waitForSelector(".a5-sheet[data-card-ready]", { timeout: 30_000 });
   await page.waitForTimeout(150);
 }
 
@@ -40,10 +37,7 @@ async function main() {
     await card.scrollIntoViewIfNeeded();
     await waitFit(page);
     const metrics = await bandDeadSpace(page, id);
-    const fitChars = await page.evaluate((fixtureId) => {
-      return document.querySelector(`#${fixtureId} .a5-sheet`)?.getAttribute("data-fit-chars") ?? "?";
-    }, id);
-    console.log(id, { ...metrics, fitChars });
+    console.log(id, metrics);
     await card.screenshot({ path: `${outDir}/${file}` });
     console.log(`wrote ${outDir}/${file}`);
   }

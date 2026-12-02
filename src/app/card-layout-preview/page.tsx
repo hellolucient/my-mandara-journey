@@ -74,7 +74,7 @@ export default function CardLayoutPreviewPage() {
   return (
     <div className="min-h-screen space-y-10 bg-[#e8e0d4] p-6">
       <p className="text-center text-xs tracking-[0.2em] text-[#6d6458] uppercase">
-        Trent verification fixtures (no timeline, render-fit narrative)
+        Trent verification fixtures (fixed grid, global story limit, cloud image)
       </p>
       {fixtures.map(({ id, label, story, review }) => (
         <figure key={id} id={id} className="mx-auto w-full max-w-[54rem]">

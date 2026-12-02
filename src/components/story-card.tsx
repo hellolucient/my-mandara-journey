@@ -1,91 +1,40 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-import { CardNarrativeFit } from "@/components/card-narrative-fit";
 import { CardPhotoBand } from "@/components/card-photo-band";
+import { CardStoryBox } from "@/components/card-story-box";
 import { Mark } from "@/components/mark";
 import { SheetScaler } from "@/components/sheet-scaler";
-import { CARD_QUOTE_PLACEHOLDER, STORY_CARD_EDITOR_HINT_CHARS } from "@/lib/card-constants";
 import {
-  DOT_COLORS,
-  cardTimelineEvents,
-  formatEventDate,
-  formatSince,
-  type Story,
-  type StoryEvent,
-} from "@/lib/types";
+  CARD_IDENTITY_BLOCK_MM,
+  CARD_PHOTO_BAND_MM,
+  CARD_QUOTE_PLACEHOLDER,
+  CARD_STORY_BOX_MM,
+  STORY_CARD_CHAR_LIMIT,
+} from "@/lib/card-constants";
+import { formatSince, type Story } from "@/lib/types";
 
-function clampLines(lines: number) {
-  return {
-    display: "-webkit-box",
-    WebkitBoxOrient: "vertical" as const,
-    WebkitLineClamp: lines,
-    overflow: "hidden",
-  };
-}
-
-function TimelineRow({ events, offset }: { events: StoryEvent[]; offset: number }) {
-  return (
-    <ol className="grid" style={{ gridTemplateColumns: `repeat(${events.length}, minmax(0, 1fr))` }}>
-      {events.map((event, index) => {
-        const color = event.kind === "next" ? "#1e4038" : DOT_COLORS[(offset + index) % DOT_COLORS.length];
-        return (
-          <li key={event.id} className="min-w-0 px-0.5 text-center">
-            <p className="truncate text-[8px] leading-none font-semibold tracking-[0.04em] uppercase" style={{ color }}>
-              {formatEventDate(event) || "—"}
-            </p>
-            <div className="relative my-[3px] flex h-2.5 items-center justify-center">
-              {index > 0 ? <span className="absolute top-1/2 right-1/2 left-0 h-px -translate-y-1/2 bg-[#d3c4ae]" /> : null}
-              {index < events.length - 1 ? (
-                <span className="absolute top-1/2 right-0 left-1/2 h-px -translate-y-1/2 bg-[#d3c4ae]" />
-              ) : null}
-              <span
-                className="relative size-[7px] rounded-full"
-                style={{
-                  background: event.kind === "next" ? "#f4efe4" : color,
-                  boxShadow: `inset 0 0 0 1.25px ${color}`,
-                }}
-              />
-            </div>
-            <p className="line-clamp-2 text-[8.5px] leading-[1.15] text-[#1c3330]">{event.title}</p>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function Timeline({ events }: { events: StoryEvent[] }) {
-  const shown = events.slice(0, 8);
-  const rows = shown.length > 4 ? [shown.slice(0, Math.ceil(shown.length / 2)), shown.slice(Math.ceil(shown.length / 2))] : [shown];
-  return (
-    <div className="space-y-1">
-      {rows.map((row, index) => (
-        <TimelineRow key={row[0]?.id ?? index} events={row} offset={index === 0 ? 0 : rows[0].length} />
-      ))}
-    </div>
-  );
-}
+const quoteClampStyle = {
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical" as const,
+  WebkitLineClamp: 3,
+  overflow: "hidden",
+};
 
 function ReviewNotes({
   show,
   narrativeLength,
   hasQuote,
-  fitChars,
 }: {
   show: boolean;
   narrativeLength: number;
   hasQuote: boolean;
-  fitChars: number;
 }) {
   if (!show) return null;
-  const overLimit = fitChars > 0 && narrativeLength > fitChars;
+  const overLimit = narrativeLength > STORY_CARD_CHAR_LIMIT;
   if (!overLimit && !hasQuote) return null;
   return (
     <div className="flex w-full max-w-[72%] shrink-0 flex-col items-start gap-1.5 pt-0.5 text-left">
       {overLimit ? (
         <p className="rounded border border-[#c4784a] bg-[#fff4e8] px-2 py-1 text-[10px] font-semibold leading-snug text-[#7a3d12]">
-          Fits about {fitChars.toLocaleString("en-US")} characters — this story uses{" "}
+          Limit {STORY_CARD_CHAR_LIMIT.toLocaleString("en-US")} characters — this story uses{" "}
           {narrativeLength.toLocaleString("en-US")}
         </p>
       ) : null}
@@ -107,13 +56,6 @@ export function CardFront({
   sample?: boolean;
   showReviewNotes?: boolean;
 }) {
-  const [fitChars, setFitChars] = useState(0);
-  const articleRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (fitChars > 0) articleRef.current?.setAttribute("data-fit-chars", String(fitChars));
-  }, [fitChars]);
-
   const name = story.name.trim() || "Name";
   const property = story.propertyName.trim();
   const location = story.locationLabel.trim();
@@ -123,16 +65,18 @@ export function CardFront({
   const quote = story.quote.trim();
   const narrative = story.narrative.trim();
   const narrativeFullLength = story.narrative.length;
-  const timelineEvents = cardTimelineEvents(story.events);
   const reviewOn = showReviewNotes && !sample;
 
   return (
     <article
-      ref={articleRef}
-      className="a5-sheet relative flex h-[148mm] flex-col overflow-hidden px-[5.5mm] pt-[2.5mm] pb-[4mm] text-center text-[#1c3330]"
+      className="a5-sheet relative grid h-[148mm] overflow-hidden px-[5.5mm] pt-[2.5mm] pb-[4mm] text-center text-[#1c3330]"
+      style={{
+        gridTemplateRows: `auto auto ${CARD_PHOTO_BAND_MM}mm ${CARD_IDENTITY_BLOCK_MM}mm ${CARD_STORY_BOX_MM}mm`,
+      }}
+      data-card-ready="1"
     >
       {sample ? (
-        <p className="absolute top-[3.2mm] right-[5mm] -rotate-6 border border-dashed border-[#8c6239] px-1.5 py-0.5 text-[8px] tracking-[0.14em] text-[#8c6239] uppercase">
+        <p className="absolute top-[3.2mm] right-[5mm] z-10 -rotate-6 border border-dashed border-[#8c6239] px-1.5 py-0.5 text-[8px] tracking-[0.14em] text-[#8c6239] uppercase">
           Sample
         </p>
       ) : null}
@@ -142,37 +86,40 @@ export function CardFront({
         Our Mandara journey
       </p>
 
-      <ReviewNotes
-        show={reviewOn}
-        narrativeLength={narrativeFullLength}
-        hasQuote={Boolean(quote)}
-        fitChars={fitChars}
-      />
+      <ReviewNotes show={reviewOn} narrativeLength={narrativeFullLength} hasQuote={Boolean(quote)} />
 
       <CardPhotoBand photos={story.photos} />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="shrink-0 px-[1mm] pt-1 text-center">
-          <h2 className={`font-display leading-none text-[#1a3f36] ${name.length > 18 ? "text-[1.7rem]" : "text-[2.15rem]"}`}>{name}</h2>
-          {meta ? <p className="mt-1 text-[12px] tracking-[0.16em] text-[#3d4f48] uppercase">{meta}</p> : null}
-          {since ? <p className="font-serif mt-0.5 text-[13px] text-[#8a623c] italic">With Mandara since {since}</p> : null}
-          {quote ? (
-            <blockquote className="font-serif mt-1.5 text-[18px] leading-snug font-semibold text-[#1e4038] italic" style={clampLines(3)}>
-              “{quote}
-            </blockquote>
-          ) : (
-            <p className="font-serif mt-1.5 text-[18px] font-semibold text-[#7a6d5e] italic">{CARD_QUOTE_PLACEHOLDER}</p>
-          )}
-        </div>
-
-        <CardNarrativeFit narrative={narrative} onFitMeasured={setFitChars} />
-
-        {timelineEvents.length > 0 ? (
-          <div className="mt-auto shrink-0 pt-1">
-            <Timeline events={timelineEvents} />
-          </div>
-        ) : null}
+      <div
+        className="flex shrink-0 flex-col justify-start overflow-hidden px-[1mm] pt-1 text-center"
+        style={{ height: `${CARD_IDENTITY_BLOCK_MM}mm` }}
+        data-card-identity
+      >
+        <h2 className="line-clamp-1 font-display text-[2.15rem] leading-none text-[#1a3f36]">{name}</h2>
+        <p className="mt-1 line-clamp-1 min-h-[1em] text-[12px] tracking-[0.16em] text-[#3d4f48] uppercase">
+          {meta || "\u00a0"}
+        </p>
+        <p className="font-serif mt-0.5 line-clamp-1 min-h-[1em] text-[13px] text-[#8a623c] italic">
+          {since ? `With Mandara since ${since}` : "\u00a0"}
+        </p>
+        {quote ? (
+          <blockquote
+            className="font-serif mt-1.5 text-[18px] leading-snug font-semibold text-[#1e4038] italic"
+            style={quoteClampStyle}
+          >
+            “{quote}
+          </blockquote>
+        ) : (
+          <p
+            className="font-serif mt-1.5 text-[18px] font-semibold text-[#7a6d5e] italic"
+            style={quoteClampStyle}
+          >
+            {CARD_QUOTE_PLACEHOLDER}
+          </p>
+        )}
       </div>
+
+      <CardStoryBox narrative={narrative} />
     </article>
   );
 }
@@ -207,4 +154,4 @@ export function StorySheets({
   );
 }
 
-export { STORY_CARD_EDITOR_HINT_CHARS };
+export { STORY_CARD_CHAR_LIMIT as STORY_CARD_EDITOR_HINT_CHARS };
