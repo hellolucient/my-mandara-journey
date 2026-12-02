@@ -32,6 +32,8 @@ function PhotoFrame({ photo }: { photo: StoryPhoto }) {
         src={photo.src}
         alt=""
         draggable={false}
+        loading="eager"
+        decoding="async"
         className="mx-auto block h-auto w-full max-w-full object-contain"
         style={{ maxHeight: `${B_PHOTO_MAX_MM}mm` }}
       />
@@ -49,6 +51,8 @@ function CloudFill({ align }: { align: "center" | "end" | "start" }) {
         src={MANDARA_CLOUD_IMAGE}
         alt=""
         draggable={false}
+        loading="eager"
+        decoding="async"
         className="block h-auto max-h-full w-full max-w-full object-contain"
         style={{ aspectRatio: String(MANDARA_CLOUD_ASPECT) }}
       />
@@ -65,6 +69,8 @@ function CloudBlock() {
         src={MANDARA_CLOUD_IMAGE}
         alt=""
         draggable={false}
+        loading="eager"
+        decoding="async"
         className="block h-auto w-full max-w-full object-contain"
         style={{ aspectRatio: String(MANDARA_CLOUD_ASPECT) }}
       />

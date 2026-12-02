@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toPng } from "html-to-image";
 import { jsPDF } from "jspdf";
 import { Button } from "@/components/ui/button";
+import { waitForCardImages } from "@/lib/wait-card-images";
 
 type Props = {
   storyId: string;
@@ -28,6 +29,8 @@ export function CardDownloadActions({ storyId, fileName }: Props) {
     try {
       const node = await captureCard(storyId);
       if (!node) throw new Error("Card not ready.");
+      const result = await waitForCardImages(node);
+      if (result.failed.length > 0) throw new Error("Photos did not load.");
       const dataUrl = await toPng(node, { pixelRatio: 2, cacheBust: true });
       const link = document.createElement("a");
       link.download = `${safeName(fileName)}.png`;
@@ -46,6 +49,8 @@ export function CardDownloadActions({ storyId, fileName }: Props) {
     try {
       const node = await captureCard(storyId);
       if (!node) throw new Error("Card not ready.");
+      const result = await waitForCardImages(node);
+      if (result.failed.length > 0) throw new Error("Photos did not load.");
       const dataUrl = await toPng(node, { pixelRatio: 2, cacheBust: true });
       const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a5" });
       pdf.addImage(dataUrl, "PNG", 0, 0, 210, 148);

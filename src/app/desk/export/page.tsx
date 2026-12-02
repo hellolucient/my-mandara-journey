@@ -8,8 +8,15 @@ export const dynamic = "force-dynamic";
 const SHEET_PX_W = (210 * 96) / 25.4;
 const SHEET_PX_H = (148 * 96) / 25.4;
 
-export default async function ExportPage() {
-  const [stories, showReviewNotes] = await Promise.all([listStories(), getShowReviewNotes()]);
+type Props = { searchParams: Promise<{ review?: string }> };
+
+export default async function ExportPage({ searchParams }: Props) {
+  const sp = await searchParams;
+  const hideReview = sp.review === "0";
+  const [stories, showReviewNotes] = await Promise.all([
+    listStories(),
+    hideReview ? Promise.resolve(false) : getShowReviewNotes(),
+  ]);
 
   return (
     <div>
@@ -24,7 +31,12 @@ export default async function ExportPage() {
       ) : (
         <>
           <ExportPanel stories={stories.map((s) => ({ id: s.id, name: s.name }))} />
-          <div className="pointer-events-none fixed -left-[12000px] top-0" aria-hidden>
+          <div
+            className="export-offscreen-host pointer-events-none fixed top-0 left-0 opacity-0"
+            style={{ zIndex: -1 }}
+            aria-hidden
+            data-export-offscreen
+          >
             {stories.map((story) => (
               <div
                 key={story.id}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toPng } from "html-to-image";
 import { jsPDF } from "jspdf";
 import { Button } from "@/components/ui/button";
+import { waitForCardImages } from "@/lib/wait-card-images";
 
 type StoryRow = { id: string; name: string };
 
@@ -40,10 +41,25 @@ export function ExportPanel({ stories }: { stories: StoryRow[] }) {
     setError("");
     try {
       const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a5" });
+      await Promise.all(
+        ids.map(async (id) => {
+          const node = document.getElementById(`card-export-${id}`);
+          if (!node) return;
+          const result = await waitForCardImages(node);
+          if (result.failed.length > 0) {
+            throw new Error(`Photos did not load for card ${id}`);
+          }
+        }),
+      );
+
       let first = true;
       for (const id of ids) {
         const node = document.getElementById(`card-export-${id}`);
         if (!node) continue;
+        const result = await waitForCardImages(node);
+        if (result.failed.length > 0) {
+          throw new Error(`Photos did not load for card ${id}`);
+        }
         const dataUrl = await toPng(node, { pixelRatio: 2, cacheBust: true });
         if (!first) pdf.addPage("a5", "landscape");
         first = false;
