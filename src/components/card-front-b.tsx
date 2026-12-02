@@ -56,6 +56,22 @@ function CloudFill({ align }: { align: "center" | "end" | "start" }) {
   );
 }
 
+/** Natural-height cloud for 1-photo column (paired with justify-between). */
+function CloudBlock() {
+  return (
+    <div className="flex w-full shrink-0 justify-center overflow-hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={MANDARA_CLOUD_IMAGE}
+        alt=""
+        draggable={false}
+        className="block h-auto w-full max-w-full object-contain"
+        style={{ aspectRatio: String(MANDARA_CLOUD_ASPECT) }}
+      />
+    </div>
+  );
+}
+
 const leftColInsetStyle = {
   paddingTop: `${B_LEFT_COL_INSET_MM}mm`,
   paddingBottom: `${B_LEFT_COL_INSET_MM}mm`,
@@ -75,15 +91,13 @@ function LeftPhotoColumn({ photos }: { photos: StoryPhoto[] }) {
   if (photos.length === 1) {
     return (
       <div
-        className="box-border grid h-full min-h-0 overflow-hidden pr-1.5"
-        style={{ ...leftColInsetStyle, gridTemplateRows: "1fr auto 1fr" }}
+        className="box-border flex h-full min-h-0 flex-col items-center justify-between overflow-hidden pr-1.5"
+        style={leftColInsetStyle}
         data-b-left-col="one-photo"
       >
-        <CloudFill align="end" />
-        <div className="flex shrink-0 items-center justify-center py-0.5">
-          <PhotoFrame photo={photos[0]} />
-        </div>
-        <CloudFill align="start" />
+        <CloudBlock />
+        <PhotoFrame photo={photos[0]} />
+        <CloudBlock />
       </div>
     );
   }
