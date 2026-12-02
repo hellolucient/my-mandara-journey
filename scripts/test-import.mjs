@@ -7,6 +7,19 @@ const cases = [
 ];
 
 async function main() {
+  const { stripPhotoCaptionsFromNarrative } = await import("../src/lib/photo-caption.ts");
+  const captionCases = [
+    ["Before After\nShe joined in 2020.", "She joined in 2020."],
+    ["Before After She began training.", "She began training."],
+    ["Before\nStory text.", "Story text."],
+    ["After\nMore story.", "More story."],
+    ["Real story only.", "Real story only."],
+  ];
+  for (const [input, expected] of captionCases) {
+    const got = stripPhotoCaptionsFromNarrative(input);
+    if (got !== expected) throw new Error(`caption strip: got ${JSON.stringify(got)} expected ${JSON.stringify(expected)}`);
+  }
+
   const { parseProfileDocx } = await import("../src/lib/docx-import.ts");
   for (const { file, minPhotos, expectName } of cases) {
     const buf = await readFile(`fixtures/sample-profiles/${file}`);

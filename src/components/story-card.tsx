@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
 import { Mark } from "@/components/mark";
 import { SheetScaler } from "@/components/sheet-scaler";
-import { STORY_CARD_VISIBLE_CHAR_LIMIT } from "@/lib/card-constants";
+import { CARD_QUOTE_PLACEHOLDER, STORY_CARD_VISIBLE_CHAR_LIMIT } from "@/lib/card-constants";
 import {
   DOT_COLORS,
   MAX_PHOTOS,
@@ -20,39 +21,75 @@ function clampLines(lines: number) {
   };
 }
 
-const PHOTO_BAND_MAX_H = "max-h-[32mm]";
+const PHOTO_BAND_SHELL =
+  "mt-1.5 h-[46mm] max-h-[46mm] min-h-[44mm] w-full rounded-2xl bg-gradient-to-b from-[#f7f3ea]/90 to-[#ebe4d6]/55 px-1.5 py-1.5";
+const PHOTO_BAND_ROW = `${PHOTO_BAND_SHELL} flex items-stretch justify-center gap-1.5`;
 
-/** Wall card photos: natural aspect ratio (contain), no heavy crop. Editor uses FramedPhoto separately. */
-function NaturalPhoto({ photo }: { photo: StoryPhoto }) {
+/** Wall card photos: natural aspect ratio (contain), no stretch. Editor uses FramedPhoto separately. */
+function NaturalPhoto({ photo, sizeClass = "max-h-[42mm]" }: { photo: StoryPhoto; sizeClass?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={photo.src}
       alt=""
       draggable={false}
-      className="block max-h-[32mm] w-auto max-w-full object-contain"
+      className={`block h-full w-full max-w-full object-contain ${sizeClass}`}
     />
   );
 }
 
-function PhotoBandFlourish({ side }: { side: "left" | "right" }) {
-  const mirror = side === "right" ? "scale-x-[-1]" : "";
+function PhotoFrame({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <svg
-      viewBox="0 0 24 48"
-      className={`h-[26px] w-3 shrink-0 text-[#c4b59a] ${mirror}`}
-      aria-hidden
+    <div
+      className={`flex min-h-0 items-center justify-center overflow-hidden rounded-xl border border-[#d3c4ae] bg-[#faf6ee] p-1 shadow-[0_2px_7px_rgba(30,64,56,0.14),inset_0_0_0_1px_rgba(255,255,255,0.65)] ${className}`}
     >
+      {children}
+    </div>
+  );
+}
+
+function MandaraCloud({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 22" className={className} aria-hidden>
       <path
-        d="M4 8 C12 12, 10 24, 4 28 M4 20 C14 22, 16 34, 6 40"
+        d="M6 15 Q2 15 2 11 Q2 7 6 7 Q7 3 12 3 Q16 3 18 6 Q21 4 26 5 Q30 4 34 6 Q38 5 42 8 Q44 10 44 13 Q44 16 40 16 L8 16 Q5 16 5 12 Q5 9 8 9"
         fill="none"
         stroke="currentColor"
-        strokeWidth="0.75"
+        strokeWidth="0.65"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <circle cx="18" cy="12" r="1" fill="#1e4038" opacity="0.35" />
-      <circle cx="20" cy="36" r="0.75" fill="#8a623c" opacity="0.4" />
     </svg>
+  );
+}
+
+function PhotoBandDecor({ side }: { side: "left" | "right" }) {
+  const mirror = side === "right" ? "scale-x-[-1]" : "";
+  return (
+    <div
+      className={`flex w-[17%] max-w-[24mm] shrink-0 flex-col items-center justify-center gap-2 px-0.5 ${mirror}`}
+      aria-hidden
+    >
+      <MandaraCloud className="h-4 w-11 text-[#b0c4b8]" />
+      <svg viewBox="0 0 28 56" className="h-[34px] w-5 text-[#c4b59a]">
+        <path
+          d="M6 6 C14 10, 12 22, 5 26 M6 18 C18 20, 20 36, 8 44 M14 50 C20 46, 22 40, 18 34"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="0.85"
+          strokeLinecap="round"
+        />
+        <circle cx="22" cy="14" r="1.2" fill="#1e4038" opacity="0.28" />
+        <circle cx="24" cy="40" r="0.9" fill="#8a623c" opacity="0.35" />
+      </svg>
+      <Mark className="size-3.5 text-[#1e4038]/25" />
+    </div>
   );
 }
 
@@ -62,45 +99,38 @@ function CardPhotos({ photos }: { photos: StoryPhoto[] }) {
 
   if (shown.length === 1) {
     return (
-      <div
-        className={`mt-1.5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#f4efe4]/30 px-2 py-1 ${PHOTO_BAND_MAX_H}`}
-      >
-        <PhotoBandFlourish side="left" />
-        <div className="flex min-w-0 flex-1 items-center justify-center">
+      <div className={PHOTO_BAND_ROW}>
+        <PhotoBandDecor side="left" />
+        <PhotoFrame className="min-w-0 flex-1">
           <NaturalPhoto photo={shown[0]} />
-        </div>
-        <PhotoBandFlourish side="right" />
+        </PhotoFrame>
+        <PhotoBandDecor side="right" />
       </div>
     );
   }
 
   if (shown.length === 2) {
     return (
-      <div
-        className={`mt-1.5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#f4efe4]/30 px-2 py-1 ${PHOTO_BAND_MAX_H}`}
-      >
-        <PhotoBandFlourish side="left" />
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
+      <div className={PHOTO_BAND_ROW}>
+        <PhotoBandDecor side="left" />
+        <div className="flex min-w-0 flex-1 items-stretch justify-center gap-1.5">
           {shown.map((photo, index) => (
-            <div key={index} className="flex max-w-[42%] flex-1 items-center justify-center">
-              <NaturalPhoto photo={photo} />
-            </div>
+            <PhotoFrame key={index} className="min-w-0 flex-1">
+              <NaturalPhoto photo={photo} sizeClass="max-h-[40mm]" />
+            </PhotoFrame>
           ))}
         </div>
-        <PhotoBandFlourish side="right" />
+        <PhotoBandDecor side="right" />
       </div>
     );
   }
 
   return (
-    <div className={`mt-1.5 grid w-full grid-cols-3 gap-1.5 ${PHOTO_BAND_MAX_H}`}>
+    <div className={`${PHOTO_BAND_SHELL} grid grid-cols-3 items-stretch gap-1.5`}>
       {shown.map((photo, index) => (
-        <div
-          key={index}
-          className="flex min-h-0 items-center justify-center overflow-hidden rounded-xl bg-[#f4efe4]/35 px-0.5 py-0.5"
-        >
-          <NaturalPhoto photo={photo} />
-        </div>
+        <PhotoFrame key={index} className="h-full min-h-0 w-full">
+          <NaturalPhoto photo={photo} sizeClass="max-h-[42mm]" />
+        </PhotoFrame>
       ))}
     </div>
   );
@@ -223,7 +253,9 @@ export function CardFront({
           <blockquote className="font-serif mt-2 text-[18px] leading-snug font-semibold text-[#1e4038] italic" style={clampLines(3)}>
             “{quote}
           </blockquote>
-        ) : null}
+        ) : (
+          <p className="font-serif mt-2 text-[18px] font-semibold text-[#7a6d5e] italic">{CARD_QUOTE_PLACEHOLDER}</p>
+        )}
         {narrative ? (
           <p className="font-serif mt-2 text-left text-[13px] leading-snug text-[#243833]" style={clampLines(6)}>
             {narrative}

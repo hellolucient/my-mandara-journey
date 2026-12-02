@@ -13,6 +13,7 @@ import {
   type StoryEvent,
   type StoryPhoto,
 } from "@/lib/types";
+import { stripPhotoCaptionsFromNarrative } from "@/lib/photo-caption";
 import type { StoryInput } from "@/lib/stories";
 
 export type ParsedProfile = StoryInput & {
@@ -237,7 +238,7 @@ export async function parseProfileDocx(buffer: Buffer, sourceFile: string): Prom
   const quote = (fields.quote ?? "").trim();
   if (!quote) flags.push("Quote not found.");
 
-  let narrative = (fields.narrative ?? "").trim();
+  let narrative = stripPhotoCaptionsFromNarrative((fields.narrative ?? "").trim());
   let narrativeIsDraft = false;
 
   const events = timelineLines
