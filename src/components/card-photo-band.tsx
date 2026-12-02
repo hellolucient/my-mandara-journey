@@ -43,44 +43,22 @@ function PhotoBandDecor({ side }: { side: "left" | "right" }) {
   );
 }
 
-export function CardCornerClouds({ strength = "normal" }: { strength?: "normal" | "strong" }) {
-  const strong = strength === "strong";
+function PhotoBandFlankCloud({ side }: { side: "left" | "right" }) {
+  const mirror = side === "right" ? "scale-x-[-1]" : "";
   return (
-    <>
-      <MandaraCloudMotif
-        className={`pointer-events-none absolute bottom-[4.5mm] left-[5mm] ${strong ? "h-[11mm] w-[15mm]" : "h-[9mm] w-[12mm]"}`}
-        fillOpacity={strong ? 0.62 : 0.38}
-      />
-      <MandaraCloudMotif
-        className={`pointer-events-none absolute right-[5.5mm] bottom-[6mm] ${strong ? "h-[9mm] w-[12mm]" : "h-[7mm] w-[9.5mm]"}`}
-        fillOpacity={strong ? 0.52 : 0.32}
-      />
-    </>
+    <div className={`flex min-h-0 flex-1 items-end justify-center pb-0.5 ${mirror}`} aria-hidden>
+      <MandaraCloudMotif className="h-[17mm] w-[22mm] max-w-[95%]" fillOpacity={0.58} />
+    </div>
   );
 }
 
-export function CardPhotoBand({
-  photos,
-  onCornerStrength,
-}: {
-  photos: StoryPhoto[];
-  onCornerStrength?: (strength: "normal" | "strong") => void;
-}) {
+export function CardPhotoBand({ photos }: { photos: StoryPhoto[] }) {
   const shown = photos.slice(0, MAX_PHOTOS);
   const photoKey = shown.map((p) => p.src).join("|");
   const [layoutWide, setLayoutWide] = useState<boolean[]>([]);
 
   const bothLandscapePair =
     shown.length === 2 && layoutWide.length >= 2 && layoutWide[0] === true && layoutWide[1] === true;
-
-  useEffect(() => {
-    if (shown.length === 0) {
-      onCornerStrength?.("normal");
-      return;
-    }
-    const wideRow = shown.length === 3 || bothLandscapePair;
-    onCornerStrength?.(wideRow ? "strong" : "normal");
-  }, [bothLandscapePair, onCornerStrength, shown.length]);
 
   useEffect(() => {
     setLayoutWide([]);
@@ -109,10 +87,14 @@ export function CardPhotoBand({
   if (shown.length === 2) {
     if (bothLandscapePair) {
       return (
-        <div className={PHOTO_BAND_ROW}>
-          {shown.map((photo, index) => (
-            <TightPhotoFrame key={index} photo={photo} onLayout={(wide) => setLayoutAt(index, wide)} />
-          ))}
+        <div className={PHOTO_BAND_ROW} data-photo-band="wide-landscape-pair">
+          <PhotoBandFlankCloud side="left" />
+          <div className="flex shrink-0 items-center justify-center gap-2">
+            {shown.map((photo, index) => (
+              <TightPhotoFrame key={index} photo={photo} onLayout={(wide) => setLayoutAt(index, wide)} />
+            ))}
+          </div>
+          <PhotoBandFlankCloud side="right" />
         </div>
       );
     }

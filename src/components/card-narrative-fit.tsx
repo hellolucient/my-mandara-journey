@@ -3,15 +3,14 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { formatNarrativeParagraphs, wordTrimWithEllipsis } from "@/lib/card-narrative";
 
-function contentFits(shell: HTMLElement, inner: HTMLElement): boolean {
-  return inner.scrollHeight <= shell.clientHeight + 1;
+/** Reserved clear space above the card footer / motifs (mm in class names on shell). */
+const NARRATIVE_BOTTOM_INSET_MM = 4.5;
+
+function contentFits(inner: HTMLElement): boolean {
+  return inner.scrollHeight <= inner.clientHeight + 1;
 }
 
-function measureBestFit(
-  fullText: string,
-  shell: HTMLElement,
-  inner: HTMLElement,
-): { fitChars: number; paragraphs: string[] } {
+function measureBestFit(fullText: string, inner: HTMLElement): { fitChars: number; paragraphs: string[] } {
   const trimmed = fullText.trim();
   if (!trimmed) return { fitChars: 0, paragraphs: [] };
 
@@ -33,7 +32,7 @@ function measureBestFit(
   };
 
   render(formatNarrativeParagraphs(trimmed));
-  if (contentFits(shell, inner)) {
+  if (contentFits(inner)) {
     return { fitChars: trimmed.length, paragraphs: formatNarrativeParagraphs(trimmed) };
   }
 
@@ -46,7 +45,7 @@ function measureBestFit(
     const mid = Math.floor((lo + hi) / 2);
     const paras = probe(mid);
     render(paras);
-    if (contentFits(shell, inner)) {
+    if (contentFits(inner)) {
       bestChars = mid;
       bestParas = paras;
       lo = mid + 1;
@@ -84,7 +83,7 @@ export function CardNarrativeFit({
       return;
     }
 
-    const { fitChars, paragraphs: fitParas } = measureBestFit(narrative, shell, inner);
+    const { fitChars, paragraphs: fitParas } = measureBestFit(narrative, inner);
     setParagraphs(fitParas);
     onFitMeasured?.(fitChars);
     sheet?.setAttribute("data-narrative-fit-ready", "1");
@@ -119,13 +118,17 @@ export function CardNarrativeFit({
       ref={shellRef}
       className="relative h-0 min-h-0 flex-1 overflow-hidden px-[1mm] pt-1 pb-0"
       data-card-narrative-shell
+      data-narrative-bottom-mm={NARRATIVE_BOTTOM_INSET_MM}
     >
       <div
         ref={measureRef}
-        className="pointer-events-none absolute inset-x-[1mm] top-1 bottom-0 space-y-1.5 opacity-0"
+        className="pointer-events-none absolute inset-x-[1mm] top-1 bottom-[4.5mm] overflow-hidden opacity-0"
         aria-hidden
       />
-      <div className="font-serif space-y-1.5 text-left text-[13px] leading-[1.38] text-[#243833]" data-card-narrative>
+      <div
+        className="font-serif box-border h-full space-y-1.5 overflow-hidden pb-[4.5mm] text-left text-[13px] leading-[1.38] text-[#243833]"
+        data-card-narrative
+      >
         {paragraphs.map((paragraph, index) => (
           <p key={index}>{paragraph}</p>
         ))}

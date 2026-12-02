@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CardNarrativeFit } from "@/components/card-narrative-fit";
-import { CardCornerClouds, CardPhotoBand } from "@/components/card-photo-band";
+import { CardPhotoBand } from "@/components/card-photo-band";
 import { Mark } from "@/components/mark";
 import { SheetScaler } from "@/components/sheet-scaler";
 import { CARD_QUOTE_PLACEHOLDER, STORY_CARD_EDITOR_HINT_CHARS } from "@/lib/card-constants";
@@ -81,15 +81,15 @@ function ReviewNotes({
   const overLimit = fitChars > 0 && narrativeLength > fitChars;
   if (!overLimit && !hasQuote) return null;
   return (
-    <div className="absolute top-[58mm] left-[5mm] z-10 flex max-w-[80%] flex-col items-start gap-2.5 text-left">
+    <div className="flex w-full max-w-[72%] shrink-0 flex-col items-start gap-1.5 pt-0.5 text-left">
       {overLimit ? (
-        <p className="rounded border border-[#c4784a] bg-[#fff4e8] px-2 py-1 text-[8.5px] font-semibold leading-snug text-[#7a3d12]">
+        <p className="rounded border border-[#c4784a] bg-[#fff4e8] px-2 py-1 text-[10px] font-semibold leading-snug text-[#7a3d12]">
           Fits about {fitChars.toLocaleString("en-US")} characters — this story uses{" "}
           {narrativeLength.toLocaleString("en-US")}
         </p>
       ) : null}
       {hasQuote ? (
-        <p className="rounded border border-[#1e4038] bg-[#e7efe6] px-2 py-1 text-[8.5px] font-semibold tracking-[0.12em] text-[#1e4038] uppercase">
+        <p className="rounded border border-[#1e4038] bg-[#e7efe6] px-2 py-1 text-[10px] font-semibold tracking-[0.1em] text-[#1e4038] uppercase">
           Has quote
         </p>
       ) : null}
@@ -107,7 +107,6 @@ export function CardFront({
   showReviewNotes?: boolean;
 }) {
   const [fitChars, setFitChars] = useState(0);
-  const [cornerStrength, setCornerStrength] = useState<"normal" | "strong">("normal");
   const articleRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -130,12 +129,16 @@ export function CardFront({
       ref={articleRef}
       className="a5-sheet relative flex h-[148mm] flex-col px-[5.5mm] pt-[2.5mm] pb-[4mm] text-center text-[#1c3330]"
     >
-      <CardCornerClouds strength={cornerStrength} />
       {sample ? (
         <p className="absolute top-[3.2mm] right-[5mm] -rotate-6 border border-dashed border-[#8c6239] px-1.5 py-0.5 text-[8px] tracking-[0.14em] text-[#8c6239] uppercase">
           Sample
         </p>
       ) : null}
+
+      <p className="flex shrink-0 items-center justify-center gap-1.5 text-[8px] font-medium tracking-[0.22em] text-[#1e4038] uppercase">
+        <Mark className="size-4" />
+        Our Mandara journey
+      </p>
 
       <ReviewNotes
         show={reviewOn}
@@ -144,12 +147,7 @@ export function CardFront({
         fitChars={fitChars}
       />
 
-      <p className="flex shrink-0 items-center justify-center gap-1.5 text-[8px] font-medium tracking-[0.22em] text-[#1e4038] uppercase">
-        <Mark className="size-4" />
-        Our Mandara journey
-      </p>
-
-      <CardPhotoBand photos={story.photos} onCornerStrength={setCornerStrength} />
+      <CardPhotoBand photos={story.photos} />
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="shrink-0 px-[1mm] pt-1 text-center">
