@@ -4,6 +4,8 @@ import pg from "pg";
 
 const databaseUrl =
   process.env.DATABASE_URL?.trim() ||
+  process.env.DATABASE_POSTGRES_URL?.trim() ||
+  process.env.DATABASE_POSTGRES_PRISMA_URL?.trim() ||
   process.env.POSTGRES_URL?.trim() ||
   process.env.POSTGRES_PRISMA_URL?.trim() ||
   "";

@@ -1,7 +1,11 @@
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 
-const url = process.env.DATABASE_URL?.trim() ?? "";
+const url =
+  process.env.DATABASE_URL?.trim() ||
+  process.env.DATABASE_POSTGRES_URL?.trim() ||
+  process.env.POSTGRES_URL?.trim() ||
+  "";
 const files = (await readdir("migrations").catch(() => []))
   .filter((f) => f.endsWith(".sql"))
   .sort();
@@ -12,7 +16,11 @@ if (url === "" || files.length === 0) {
 // The session lock needs a direct connection: DATABASE_URL may go through a
 // transaction pooler, which would keep the lock after this script exits.
 const client = new pg.Client({
-  connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url,
+  connectionString:
+    process.env.DATABASE_URL_UNPOOLED?.trim() ||
+    process.env.DATABASE_POSTGRES_URL_NON_POOLING?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    url,
 });
 await client.connect();
 try {
