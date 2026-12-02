@@ -42,3 +42,4 @@ next-env.d.ts
 
 # local postgres stand-in
 /data
+dist-measure/
