@@ -1,0 +1,41 @@
+import { CardFront } from "@/components/story-card";
+import { ExportPanel } from "@/components/export-panel";
+import { listStories } from "@/lib/stories";
+
+export const dynamic = "force-dynamic";
+
+const SHEET_PX_W = (210 * 96) / 25.4;
+const SHEET_PX_H = (148 * 96) / 25.4;
+
+export default async function ExportPage() {
+  const stories = await listStories();
+
+  return (
+    <div>
+      <p className="text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">Export</p>
+      <h1 className="font-display mb-2 text-5xl text-[#1a3f36]">Print and PDF</h1>
+      <p className="mb-8 max-w-2xl text-sm text-[#5e6b64]">
+        Choose cards, open the print view, or download one combined PDF (one A5 landscape sheet per card).
+      </p>
+
+      {stories.length === 0 ? (
+        <p className="text-[#5e6b64]">Import or add cards first.</p>
+      ) : (
+        <>
+          <ExportPanel stories={stories.map((s) => ({ id: s.id, name: s.name }))} />
+          <div className="pointer-events-none fixed -left-[12000px] top-0" aria-hidden>
+            {stories.map((story) => (
+              <div
+                key={story.id}
+                id={`card-export-${story.id}`}
+                style={{ width: SHEET_PX_W, height: SHEET_PX_H }}
+              >
+                <CardFront story={story} />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

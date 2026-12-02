@@ -45,6 +45,8 @@ export type Story = {
   narrative: string;
   photos: StoryPhoto[];
   events: StoryEvent[];
+  importFlags: string[];
+  narrativeIsDraft: boolean;
   updatedAt: string;
 };
 

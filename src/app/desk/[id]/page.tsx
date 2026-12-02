@@ -1,20 +1,27 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { StoryForm } from "@/components/story-form";
-import { getCurrentManager } from "@/lib/auth";
 import { getStory } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
 
 export default async function EditStoryPage({ params }: { params: Promise<{ id: string }> }) {
-  const manager = await getCurrentManager();
-  if (!manager) redirect("/");
   const { id } = await params;
-  const story = await getStory(id, manager.id);
+  const story = await getStory(id);
   if (!story) notFound();
   return (
     <div>
       <p className="text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">Edit</p>
-      <h1 className="font-display mb-8 text-5xl text-[#1a3f36]">{story.name}</h1>
+      <h1 className="font-display mb-4 text-5xl text-[#1a3f36]">{story.name}</h1>
+      {story.importFlags.length > 0 ? (
+        <div className="no-print mb-8 max-w-2xl rounded-2xl border border-[#e8c9a8] bg-[#faf3e8] px-4 py-3">
+          <p className="text-sm font-medium text-[#6b3a28]">Check these before printing:</p>
+          <ul className="mt-2 list-inside list-disc text-sm text-[#5e4a3a]">
+            {story.importFlags.map((flag) => (
+              <li key={flag}>{flag}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <StoryForm initial={story} />
     </div>
   );

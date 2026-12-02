@@ -21,7 +21,7 @@ export default function SamplePage() {
           <PrintButton label="Print the sample" />
           <form action={copySample}>
             <Button type="submit" variant="outline" className="h-11 rounded-full border-[#d3c4ae] px-5">
-              Copy onto my desk
+              Copy to workspace
             </Button>
           </form>
         </div>

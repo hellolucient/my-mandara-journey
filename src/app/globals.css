@@ -180,6 +180,10 @@
     break-after: auto;
     page-break-after: auto;
   }
+  .print-page-break {
+    break-after: page;
+    page-break-after: always;
+  }
   html,
   body,
   main {

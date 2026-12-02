@@ -21,7 +21,8 @@ const sourceSerif = Source_Serif_4({
 
 export const metadata: Metadata = {
   title: "Mandara journeys",
-  description: "Spa managers write a team member’s story and print it as an A5 card.",
+  description: "Owner workspace for Mandara journey wall cards.",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({

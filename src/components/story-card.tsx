@@ -125,15 +125,30 @@ export function CardFront({ story, sample = false }: { story: Story; sample?: bo
   );
 }
 
-export function StorySheets({ story, sample = false }: { story: Story; sample?: boolean }) {
+export function StorySheets({
+  story,
+  sample = false,
+  cardId,
+  printBreak,
+}: {
+  story: Story;
+  sample?: boolean;
+  cardId?: string;
+  printBreak?: boolean;
+}) {
+  const exportId = cardId ? `card-export-${cardId}` : undefined;
   return (
-    <div className="card-spread mx-auto max-w-[54rem]">
+    <div
+      className={`card-spread mx-auto max-w-[54rem] ${printBreak ? "print-page-break" : ""}`}
+    >
       <figure className="min-w-0">
         <figcaption className="no-print mb-2 text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">
           A5 landscape · one side, for the wall
         </figcaption>
         <SheetScaler>
-          <CardFront story={story} sample={sample} />
+          <div id={exportId}>
+            <CardFront story={story} sample={sample} />
+          </div>
         </SheetScaler>
       </figure>
     </div>

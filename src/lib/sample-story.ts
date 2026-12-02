@@ -14,6 +14,8 @@ export const sampleStory: Story = {
     "I believe this journey with Mandara Spa is not only about work. It is also about learning, growing, becoming independent, and being able to give something back to my family.",
   narrative:
     "Novita began with Mandara in November 2024, training in Sanur, Bali for about three months including on-the-job training, plus a month at Hilton Nusa Dua. In June 2025 she left Bali for the Maldives, spending around seven months at Adaaran Vadoo before joining Barceló Nasandhura in Malé in December 2025. In April 2026 she bought her younger sibling a motorcycle to go to school, and she plans to return to the Maldives to continue her contract.",
+  importFlags: [],
+  narrativeIsDraft: false,
   photos: [
     { src: "/sample/garden.svg", x: 50, y: 40, zoom: 1 },
     { src: "/sample/gathering.svg", x: 50, y: 40, zoom: 1 },

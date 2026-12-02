@@ -47,6 +47,8 @@ type Draft = {
   narrative: string;
   photos: StoryPhoto[];
   events: StoryEvent[];
+  importFlags?: string[];
+  narrativeIsDraft?: boolean;
 };
 
 async function compressImage(file: File): Promise<string> {
@@ -105,6 +107,7 @@ export function StoryForm({ initial }: { initial: Draft }) {
   const [pronoun, setPronoun] = useState<Pronoun>(initial.pronoun);
   const [quote, setQuote] = useState(initial.quote);
   const [narrative, setNarrative] = useState(initial.narrative);
+  const [narrativeIsDraft, setNarrativeIsDraft] = useState(Boolean(initial.narrativeIsDraft));
   const [photos, setPhotos] = useState(initial.photos);
   const [events, setEvents] = useState<StoryEvent[]>(
     (initial.events.length ? initial.events : [blankEvent()]).map(eventMonth),
@@ -127,9 +130,27 @@ export function StoryForm({ initial }: { initial: Draft }) {
       narrative,
       photos,
       events,
+      importFlags: initial.importFlags ?? [],
+      narrativeIsDraft,
       updatedAt: "",
     }),
-    [events, initial.id, initial.sinceLabel, locationLabel, name, narrative, photos, placeId, pronoun, propertyName, quote, role, sinceLabel],
+    [
+      events,
+      initial.id,
+      initial.importFlags,
+      initial.sinceLabel,
+      locationLabel,
+      name,
+      narrative,
+      narrativeIsDraft,
+      photos,
+      placeId,
+      pronoun,
+      propertyName,
+      quote,
+      role,
+      sinceLabel,
+    ],
   );
 
   function updateEvent(id: string, patch: Partial<StoryEvent>) {
@@ -169,6 +190,7 @@ export function StoryForm({ initial }: { initial: Draft }) {
         {initial.id ? <input type="hidden" name="id" value={initial.id} /> : null}
         <input type="hidden" name="photos" value={JSON.stringify(photos)} />
         <input type="hidden" name="events" value={JSON.stringify(events)} />
+        <input type="hidden" name="narrativeIsDraft" value={narrativeIsDraft ? "1" : "0"} />
 
         <section className="space-y-4">
           <div>
@@ -469,7 +491,7 @@ export function StoryForm({ initial }: { initial: Draft }) {
               type="button"
               variant="outline"
               className="rounded-full border-[#d3c4ae]"
-              onClick={() =>
+              onClick={() => {
                 setNarrative(
                   draftNarrative({
                     name,
@@ -477,8 +499,9 @@ export function StoryForm({ initial }: { initial: Draft }) {
                     pronoun,
                     events,
                   }),
-                )
-              }
+                );
+                setNarrativeIsDraft(true);
+              }}
             >
               Draft from the timeline
             </Button>
@@ -486,12 +509,20 @@ export function StoryForm({ initial }: { initial: Draft }) {
           <Textarea
             name="narrative"
             value={narrative}
-            onChange={(event) => setNarrative(event.target.value)}
+            onChange={(event) => {
+              setNarrative(event.target.value);
+              setNarrativeIsDraft(false);
+            }}
             maxLength={1200}
             rows={7}
             className="min-h-36 bg-[#f7f3ea] text-base"
           />
-          <p className="text-xs text-[#7a6d5e]">{narrative.length}/1200</p>
+          <p className="text-xs text-[#7a6d5e]">
+            {narrative.length}/1200
+            {narrativeIsDraft ? (
+              <span className="ml-2 font-medium text-[#8a623c]">· Draft from timeline — edit before printing</span>
+            ) : null}
+          </p>
         </section>
 
         {state?.error ? (
