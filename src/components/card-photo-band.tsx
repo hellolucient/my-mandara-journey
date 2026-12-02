@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MandaraCloudMotif } from "@/components/mandara-cloud-motif";
+import { isLandscapePhoto, probePhotoLandscape } from "@/lib/photo-aspect";
 import { MAX_PHOTOS, type StoryPhoto } from "@/lib/types";
 
 const PHOTO_MAX_H_MM = 52;
@@ -27,7 +28,7 @@ function TightPhotoFrame({
         style={{ maxHeight: `${PHOTO_MAX_H_MM}mm` }}
         onLoad={(e) => {
           const img = e.currentTarget;
-          onLayout?.(img.naturalWidth > img.naturalHeight * 1.05);
+          onLayout?.(isLandscapePhoto(img.naturalWidth, img.naturalHeight));
         }}
       />
     </div>
@@ -37,8 +38,8 @@ function TightPhotoFrame({
 function PhotoBandDecor({ side }: { side: "left" | "right" }) {
   const mirror = side === "right" ? "scale-x-[-1]" : "";
   return (
-    <div className={`flex min-h-0 flex-1 items-center justify-center px-0.5 ${mirror}`} aria-hidden>
-      <MandaraCloudMotif className="h-[21mm] w-[28mm] max-w-[32%]" fillOpacity={0.58} />
+    <div className={`flex min-h-0 min-w-[18mm] flex-1 items-center justify-center px-0.5 ${mirror}`} aria-hidden>
+      <MandaraCloudMotif className="h-[21mm] w-[28mm] max-w-full shrink-0" fillOpacity={0.58} />
     </div>
   );
 }
@@ -46,8 +47,11 @@ function PhotoBandDecor({ side }: { side: "left" | "right" }) {
 function PhotoBandFlankCloud({ side }: { side: "left" | "right" }) {
   const mirror = side === "right" ? "scale-x-[-1]" : "";
   return (
-    <div className={`flex min-h-0 flex-1 items-end justify-center pb-0.5 ${mirror}`} aria-hidden>
-      <MandaraCloudMotif className="h-[17mm] w-[22mm] max-w-[95%]" fillOpacity={0.58} />
+    <div
+      className={`flex min-h-0 min-w-[24mm] flex-1 items-end justify-center pb-0.5 ${mirror}`}
+      aria-hidden
+    >
+      <MandaraCloudMotif className="h-[22mm] w-[28mm] max-w-full shrink-0" fillOpacity={0.62} />
     </div>
   );
 }
@@ -61,7 +65,16 @@ export function CardPhotoBand({ photos }: { photos: StoryPhoto[] }) {
     shown.length === 2 && layoutWide.length >= 2 && layoutWide[0] === true && layoutWide[1] === true;
 
   useEffect(() => {
+    if (!photoKey) return;
+    const srcs = photoKey.split("|");
+    let cancelled = false;
     setLayoutWide([]);
+    void Promise.all(srcs.map((src) => probePhotoLandscape(src))).then((flags) => {
+      if (!cancelled) setLayoutWide(flags);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [photoKey]);
 
   if (shown.length === 0) return null;

@@ -70,6 +70,14 @@ export function blankEvent(kind: EventKind = "training"): StoryEvent {
   };
 }
 
+/** Timeline slots the card should render (omit empty editor placeholders). */
+export function cardTimelineEvents(events: StoryEvent[]): StoryEvent[] {
+  return events.filter(
+    (event) =>
+      event.title.trim() || event.detail.trim() || event.dateLabel.trim() || event.date.trim(),
+  );
+}
+
 export const KIND_LABEL: Record<EventKind, string> = {
   training: "Training",
   posting: "At work",

@@ -8,6 +8,7 @@ import { SheetScaler } from "@/components/sheet-scaler";
 import { CARD_QUOTE_PLACEHOLDER, STORY_CARD_EDITOR_HINT_CHARS } from "@/lib/card-constants";
 import {
   DOT_COLORS,
+  cardTimelineEvents,
   formatEventDate,
   formatSince,
   type Story,
@@ -122,6 +123,7 @@ export function CardFront({
   const quote = story.quote.trim();
   const narrative = story.narrative.trim();
   const narrativeFullLength = story.narrative.length;
+  const timelineEvents = cardTimelineEvents(story.events);
   const reviewOn = showReviewNotes && !sample;
 
   return (
@@ -165,9 +167,9 @@ export function CardFront({
 
         <CardNarrativeFit narrative={narrative} onFitMeasured={setFitChars} />
 
-        {story.events.length > 0 ? (
+        {timelineEvents.length > 0 ? (
           <div className="mt-auto shrink-0 pt-1">
-            <Timeline events={story.events} />
+            <Timeline events={timelineEvents} />
           </div>
         ) : null}
       </div>
