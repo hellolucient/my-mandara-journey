@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PrintButton } from "@/components/print-button";
 import { StorySheets } from "@/components/story-card";
+import { getShowReviewNotes } from "@/lib/card-review";
 import { listStories } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,8 @@ export default async function ExportPrintPage({ searchParams }: Props) {
           .filter(Boolean),
       )
     : null;
-  const stories = (await listStories()).filter((s) => !filter || filter.has(s.id));
+  const [allStories, showReviewNotes] = await Promise.all([listStories(), getShowReviewNotes()]);
+  const stories = allStories.filter((s) => !filter || filter.has(s.id));
 
   return (
     <div>
@@ -48,6 +50,7 @@ export default async function ExportPrintPage({ searchParams }: Props) {
             story={story}
             cardId={story.id}
             printBreak={index < stories.length - 1}
+            showReviewNotes={showReviewNotes}
           />
         ))}
       </div>

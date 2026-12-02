@@ -1,8 +1,10 @@
 import { StoryForm } from "@/components/story-form";
+import { getShowReviewNotes } from "@/lib/card-review";
 
 export const dynamic = "force-dynamic";
 
-export default function NewStoryPage() {
+export default async function NewStoryPage() {
+  const showReviewNotes = await getShowReviewNotes();
   return (
     <div>
       <p className="text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">New story card</p>
@@ -23,6 +25,7 @@ export default function NewStoryPage() {
           importFlags: [],
           narrativeIsDraft: false,
         }}
+        showReviewNotes={showReviewNotes}
       />
     </div>
   );

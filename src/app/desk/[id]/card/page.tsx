@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import { CardDownloadActions } from "@/components/card-download-actions";
 import { PrintButton } from "@/components/print-button";
 import { StorySheets } from "@/components/story-card";
+import { getShowReviewNotes } from "@/lib/card-review";
 import { getStory } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
 
 export default async function CardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const story = await getStory(id);
+  const [story, showReviewNotes] = await Promise.all([getStory(id), getShowReviewNotes()]);
   if (!story) notFound();
 
   return (
@@ -33,7 +34,7 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
           </Link>
         </div>
       </div>
-      <StorySheets story={story} cardId={story.id} />
+      <StorySheets story={story} cardId={story.id} showReviewNotes={showReviewNotes} />
     </div>
   );
 }

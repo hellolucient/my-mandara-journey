@@ -59,6 +59,7 @@ This app is already wired for **Cursor app hosting with Postgres** (`cursor-app.
 | `DATABASE_URL` | Provided by hosted Postgres |
 | `MANDARA_OWNER_PASSWORD` | *(recommended)* Owner sign-in password |
 | or `MANDARA_OWNER_PASSWORD_HASH` | Pre-hashed password from `hashPassword` logic |
+| `MANDARA_SHOW_REVIEW_NOTES` | Set `0` / `false` to hide on-card review overlays (story length, quote badge). Default on. Or set `site_config.show_review_notes` |
 
 If neither password env var is set, the **first browser visit** sets the password in `site_config` (fine for a quick trial; prefer env for production).
 

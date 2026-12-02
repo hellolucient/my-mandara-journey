@@ -1,5 +1,6 @@
 import { CardFront } from "@/components/story-card";
 import { ExportPanel } from "@/components/export-panel";
+import { getShowReviewNotes } from "@/lib/card-review";
 import { listStories } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ const SHEET_PX_W = (210 * 96) / 25.4;
 const SHEET_PX_H = (148 * 96) / 25.4;
 
 export default async function ExportPage() {
-  const stories = await listStories();
+  const [stories, showReviewNotes] = await Promise.all([listStories(), getShowReviewNotes()]);
 
   return (
     <div>
@@ -30,7 +31,7 @@ export default async function ExportPage() {
                 id={`card-export-${story.id}`}
                 style={{ width: SHEET_PX_W, height: SHEET_PX_H }}
               >
-                <CardFront story={story} />
+                <CardFront story={story} showReviewNotes={showReviewNotes} />
               </div>
             ))}
           </div>

@@ -213,7 +213,10 @@ export function parseStoryForm(formData: FormData): { input: StoryInput } | { er
       sinceLabel: clip(formData.get("sinceLabel"), 40),
       pronoun,
       quote: clip(formData.get("quote"), 400),
-      narrative: clip(formData.get("narrative"), 1200),
+      narrative:
+        typeof formData.get("narrative") === "string"
+          ? String(formData.get("narrative")).trim().slice(0, 32_000)
+          : "",
       photos,
       events,
       narrativeIsDraft,

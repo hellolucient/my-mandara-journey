@@ -9,6 +9,7 @@ import { PLACES, placeById } from "@/lib/places";
 import { RESORTS, resortByName } from "@/lib/resorts";
 import { PhotoEditor } from "@/components/framed-photo";
 import { CardFront } from "@/components/story-card";
+import { STORY_CARD_VISIBLE_CHAR_LIMIT } from "@/lib/card-constants";
 import { SheetScaler } from "@/components/sheet-scaler";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -95,7 +96,13 @@ function SaveButton() {
   );
 }
 
-export function StoryForm({ initial }: { initial: Draft }) {
+export function StoryForm({
+  initial,
+  showReviewNotes = true,
+}: {
+  initial: Draft;
+  showReviewNotes?: boolean;
+}) {
   const [state, action] = useActionState(saveStory, null as FormState);
   const [name, setName] = useState(initial.name);
   const [role, setRole] = useState(initial.role);
@@ -513,12 +520,11 @@ export function StoryForm({ initial }: { initial: Draft }) {
               setNarrative(event.target.value);
               setNarrativeIsDraft(false);
             }}
-            maxLength={1200}
-            rows={7}
-            className="min-h-36 bg-[#f7f3ea] text-base"
+            rows={10}
+            className="min-h-40 bg-[#f7f3ea] text-base"
           />
           <p className="text-xs text-[#7a6d5e]">
-            {narrative.length}/1200
+            {narrative.length.toLocaleString("en-US")} characters · card shows about {STORY_CARD_VISIBLE_CHAR_LIMIT}
             {narrativeIsDraft ? (
               <span className="ml-2 font-medium text-[#8a623c]">· Draft from timeline — edit before printing</span>
             ) : null}
@@ -544,7 +550,7 @@ export function StoryForm({ initial }: { initial: Draft }) {
       <aside className="no-print min-w-0 space-y-4 xl:sticky xl:top-6">
         <p className="text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">Wall card, as you type</p>
         <SheetScaler>
-          <CardFront story={preview} />
+          <CardFront story={preview} showReviewNotes={showReviewNotes} />
         </SheetScaler>
         {initial.id ? (
           <div className="rounded-2xl border border-[#e4d8c8] p-4">

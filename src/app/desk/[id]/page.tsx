@@ -1,12 +1,13 @@
 import { notFound } from "next/navigation";
 import { StoryForm } from "@/components/story-form";
+import { getShowReviewNotes } from "@/lib/card-review";
 import { getStory } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
 
 export default async function EditStoryPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const story = await getStory(id);
+  const [story, showReviewNotes] = await Promise.all([getStory(id), getShowReviewNotes()]);
   if (!story) notFound();
   return (
     <div>
@@ -22,7 +23,7 @@ export default async function EditStoryPage({ params }: { params: Promise<{ id: 
           </ul>
         </div>
       ) : null}
-      <StoryForm initial={story} />
+      <StoryForm initial={story} showReviewNotes={showReviewNotes} />
     </div>
   );
 }
