@@ -11,6 +11,7 @@ import {
   B_MAX_PHOTOS,
   B_PHOTO_MAX_MM,
   B_REVIEW_ROW_MM,
+  B_LEFT_COL_INSET_MM,
   B_STORY_BOTTOM_INSET_MM,
   bStoryBoxHeightMm,
 } from "@/lib/card-layout-b";
@@ -55,10 +56,18 @@ function CloudFill({ align }: { align: "center" | "end" | "start" }) {
   );
 }
 
+const leftColInsetStyle = {
+  paddingTop: `${B_LEFT_COL_INSET_MM}mm`,
+  paddingBottom: `${B_LEFT_COL_INSET_MM}mm`,
+};
+
 function LeftPhotoColumn({ photos }: { photos: StoryPhoto[] }) {
   if (photos.length === 0) {
     return (
-      <div className="flex h-full min-h-0 flex-col overflow-hidden pr-1.5">
+      <div
+        className="box-border flex h-full min-h-0 flex-col overflow-hidden pr-1.5"
+        style={leftColInsetStyle}
+      >
         <CloudFill align="center" />
       </div>
     );
@@ -66,8 +75,8 @@ function LeftPhotoColumn({ photos }: { photos: StoryPhoto[] }) {
   if (photos.length === 1) {
     return (
       <div
-        className="grid h-full min-h-0 overflow-hidden pr-1.5"
-        style={{ gridTemplateRows: "1fr auto 1fr" }}
+        className="box-border grid h-full min-h-0 overflow-hidden pr-1.5"
+        style={{ ...leftColInsetStyle, gridTemplateRows: "1fr auto 1fr" }}
         data-b-left-col="one-photo"
       >
         <CloudFill align="end" />
@@ -80,8 +89,8 @@ function LeftPhotoColumn({ photos }: { photos: StoryPhoto[] }) {
   }
   return (
     <div
-      className="grid h-full min-h-0 overflow-hidden pr-1.5"
-      style={{ gridTemplateRows: "auto 1fr auto" }}
+      className="box-border grid h-full min-h-0 overflow-hidden pr-1.5"
+      style={{ ...leftColInsetStyle, gridTemplateRows: "auto 1fr auto" }}
       data-b-left-col="two-photos"
     >
       <PhotoFrame photo={photos[0]} />
