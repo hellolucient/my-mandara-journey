@@ -62,6 +62,49 @@ async function assertPath(page, fragment) {
   }
 }
 
+const savedCardUrlPattern = /\/portal\/cards\/(?!new(?:[/?#]|$))[^/?#]+(?:\?|#|$)/;
+
+function cardIdFromUrl(url) {
+  const tail = url.split("/portal/cards/")[1] ?? "";
+  const id = tail.split(/[/?#]/)[0] ?? "";
+  return id === "new" ? "" : id;
+}
+
+/** Client export/print actions hydrate after the shell paints — do not rely on networkidle alone. */
+async function gotoPortalCardView(page, storyId) {
+  await page.goto(urlWithShare(`/portal/cards/${storyId}/card`), { waitUntil: "domcontentloaded" });
+  if (!page.url().includes(`/portal/cards/${storyId}/card`)) {
+    await page.goto(urlWithShare("/portal/cards"), { waitUntil: "domcontentloaded" });
+    const open = page.locator(`a[href="/portal/cards/${storyId}/card"]`).first();
+    await open.waitFor({ state: "visible", timeout: 15000 });
+    await open.click();
+    await page.waitForURL(new RegExp(`/portal/cards/${storyId}/card`), { timeout: 20000 });
+  }
+  try {
+    await page.getByRole("button", { name: /print a5/i }).waitFor({ state: "visible", timeout: 60000 });
+    await page.getByRole("button", { name: /download png/i }).waitFor({ state: "visible", timeout: 60000 });
+  } catch (err) {
+    const debugPath = `${outDir}/debug-card-view-${storyId}.png`;
+    await page.screenshot({ path: debugPath, fullPage: true }).catch(() => {});
+    const snippet = (await page.locator("body").innerText().catch(() => "")).slice(0, 400);
+    throw new Error(
+      `Card view actions missing for ${storyId} at ${page.url()} (debug ${path.basename(debugPath)}). Body: ${snippet}`,
+      { cause: err },
+    );
+  }
+}
+
+async function assertPortalSansFont(page) {
+  const families = await page.evaluate(() => {
+    const body = getComputedStyle(document.body).fontFamily;
+    const h1 = document.querySelector("h1");
+    const heading = h1 ? getComputedStyle(h1).fontFamily : "";
+    return { body, heading };
+  });
+  const ok = (s) => /outfit|var\(--font|ui-sans|system-ui/i.test(s) && !/^times/i.test(s.trim());
+  return ok(families.body) && (!families.heading || ok(families.heading) || /fraunces|display/i.test(families.heading));
+}
+
 async function readInitialPasswordFromFile() {
   try {
     const raw = await readFile(
@@ -117,6 +160,8 @@ async function completeFirstLoginIfNeeded(page) {
     const items = await page.locator("ul.font-mono li").allTextContents();
     codes = items.map((t) => t.trim()).filter(Boolean);
     await shot(page, "02b-recovery-codes");
+    if (await assertPortalSansFont(page)) pass("manager portal sans font (recovery-codes)", []);
+    else fail("manager portal sans font (recovery-codes)", "serif fallback on recovery-codes");
     await Promise.all([
       page.waitForURL(/\/portal\/cards/, { timeout: 15000 }),
       page.getByRole("button", { name: /saved these codes/i }).click(),
@@ -156,15 +201,16 @@ async function fillNearCap(page, selector, cap, label) {
 await mkdir(outDir, { recursive: true });
 
 async function ownerResetManagerToInitial(page) {
-  if (!ownerPassword) return false;
+  if (!ownerPassword) return { ok: false, recoveryCodes: [] };
   await ownerLogin(page);
   await page.goto(`${baseUrl}/desk/managers`, { waitUntil: "networkidle" });
   const row = page.locator("li", { hasText: MANAGER_USER });
-  if (!(await row.count())) return false;
+  if (!(await row.count())) return { ok: false, recoveryCodes: [] };
   await row.locator('input[name="temporaryPassword"]').fill(INITIAL_PW);
   await row.getByRole("button", { name: /reset password/i }).click();
-  await page.waitForTimeout(2000);
-  return true;
+  await page.getByText("New recovery codes:", { timeout: 15000 }).waitFor();
+  const codes = (await page.locator("ul.font-mono li").allTextContents()).map((t) => t.trim()).filter(Boolean);
+  return { ok: true, recoveryCodes: codes };
 }
 
 const initialPassword = await readInitialPasswordFromFile();
@@ -196,7 +242,7 @@ if (shareQuery) {
 
 try {
   if (reset.status !== 0 && ownerPassword && process.env.E2E_OWNER_RESET_FIRST === "1") {
-    await ownerResetManagerToInitial(page);
+    await ownerResetManagerToInitial(page).then(() => {});
     await context.close();
     context = await browser.newContext({ acceptDownloads: true });
     page = await context.newPage();
@@ -205,16 +251,22 @@ try {
   // Public + onboarding
   await page.goto(urlWithShare("/portal/login"), { waitUntil: "networkidle" });
   await shot(page, "01-portal-login");
+  if (await assertPortalSansFont(page)) pass("manager portal sans font (login)", ["01-portal-login-390px.png", "01-portal-login-1440px.png"]);
+  else fail("manager portal sans font (login)", "body/heading computed font looks like serif fallback");
   const loginPw = await managerLoginWithFallback(page, passwordAttempts);
   let sessionPassword = WORKING_PW;
   if (page.url().includes("change-password")) {
     await assertPath(page, "change-password");
     await shot(page, "02-change-password");
+    if (await assertPortalSansFont(page)) pass("manager portal sans font (change-password)", []);
+    else fail("manager portal sans font (change-password)", "serif fallback on change-password");
     recoveryCodes = (await completeFirstLoginIfNeeded(page)) ?? [];
   } else if (page.url().includes("recovery-codes")) {
     const items = await page.locator("ul.font-mono li").allTextContents();
     recoveryCodes = items.map((t) => t.trim()).filter(Boolean);
     await shot(page, "02b-recovery-codes");
+    if (await assertPortalSansFont(page)) pass("manager portal sans font (recovery-codes)", []);
+    else fail("manager portal sans font (recovery-codes)", "serif fallback on recovery-codes");
     await Promise.all([
       page.waitForURL(/\/portal\/cards/, { timeout: 15000 }),
       page.getByRole("button", { name: /saved these codes/i }).click(),
@@ -256,19 +308,19 @@ try {
   await shot(page, "05-card-form-draft");
   await shot(page, "05b-missing-banner");
   await page.getByRole("button", { name: /^save$/i }).click();
-  await page.waitForURL(/\/portal\/cards\/[^/]+$/, { timeout: 30000 });
-  const draftId = page.url().split("/").pop();
+  await page.waitForURL(savedCardUrlPattern, { timeout: 45000 });
+  const draftId = cardIdFromUrl(page.url());
 
   await page.goto(urlWithShare("/portal/cards"), { waitUntil: "networkidle" });
   await page.getByText("Draft").first().waitFor({ timeout: 15000 });
   await shot(page, "04-portal-card-list-draft-complete");
 
-  await page.goto(urlWithShare(`/portal/cards/${draftId}/card`), { waitUntil: "networkidle" });
-  await assertPath(page, "/portal/cards/");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  if (!draftId) throw new Error(`Missing draft id after save (${page.url()})`);
+  await gotoPortalCardView(page, draftId);
   const exportBtn = page.getByRole("button", { name: /download png/i });
-  await exportBtn.waitFor({ state: "visible", timeout: 45000 });
   const exportDisabled = await exportBtn.isDisabled();
-  const printBtn = page.getByRole("button", { name: /print/i });
+  const printBtn = page.getByRole("button", { name: /print a5/i });
   await printBtn.waitFor({ state: "visible", timeout: 15000 });
   const printDisabled = await printBtn.isDisabled();
   const blockedFiles = await shot(page, "09-draft-card-export-blocked");
@@ -305,8 +357,8 @@ try {
   await page.locator("aside").screenshot({ path: `${outDir}/08-preview-2-photos-390px.png` });
 
   await page.getByRole("button", { name: /^save$/i }).click();
-  await page.waitForURL(/\/portal\/cards\/[^/]+$/, { timeout: 45000 });
-  const completeId = page.url().split("/").pop();
+  await page.waitForURL(savedCardUrlPattern, { timeout: 60000 });
+  const completeId = cardIdFromUrl(page.url());
 
   await page.goto(urlWithShare("/portal/cards"), { waitUntil: "networkidle" });
   await page.getByText("Complete").first().waitFor({ timeout: 15000 });
@@ -325,7 +377,8 @@ try {
     "08-preview-2-photos-1440px.png",
   ]);
 
-  await page.goto(urlWithShare(`/portal/cards/${completeId}/card`), { waitUntil: "networkidle" });
+  if (!completeId) throw new Error(`Missing complete card id after save (${page.url()})`);
+  await gotoPortalCardView(page, completeId);
   const canExport = await page.getByRole("button", { name: /download png/i }).isEnabled();
   if (canExport) {
     const [download] = await Promise.all([
@@ -352,8 +405,16 @@ try {
     fail("owner /desk/managers", "MANDARA_OWNER_PASSWORD not set");
   }
 
-  // Forgot password + recovery code (use first code from onboarding)
-  if (recoveryCodes.length > 0) {
+  let codesForRecovery = recoveryCodes;
+  if (codesForRecovery.length === 0 && ownerPassword) {
+    const resetPage = await context.newPage();
+    const reset = await ownerResetManagerToInitial(resetPage);
+    if (reset.recoveryCodes.length) codesForRecovery = reset.recoveryCodes;
+    await resetPage.close();
+  }
+
+  // Forgot password + recovery code (onboarding or owner reset)
+  if (codesForRecovery.length > 0) {
     page = await context.newPage();
     await page.goto(urlWithShare("/portal/login"), { waitUntil: "networkidle" });
     await context.clearCookies();
@@ -363,7 +424,7 @@ try {
     await page.getByRole("button", { name: /continue with recovery code/i }).click();
     await page.waitForURL(/step=code/, { timeout: 15000 });
 
-    const code = recoveryCodes[0];
+    const code = codesForRecovery[0];
     const newPw = "Recovery-Reset-2025!";
     await page.fill("#recoveryCode", code);
     await page.fill("#newPassword", newPw);
@@ -404,7 +465,9 @@ console.log("Final reset of test manager to initial login…");
 const finalReset = spawnSync("node", ["scripts/reset-hakuraa-test-manager.mjs"], {
   env: {
     ...process.env,
-    ...(process.env.DATABASE_URL ? {} : { MANDARA_USE_PGLITE_RESET: process.env.MANDARA_USE_PGLITE_RESET ?? "1" }),
+    ...(process.env.DATABASE_URL || isPreview
+      ? {}
+      : { MANDARA_USE_PGLITE_RESET: process.env.MANDARA_USE_PGLITE_RESET ?? "1" }),
   },
   stdio: "inherit",
 });
@@ -415,6 +478,19 @@ if (finalReset.status !== 0 && ownerPassword) {
   await ctx2.close();
 }
 spawnSync("node", ["scripts/write-test-manager-login.mjs"], { env: process.env, stdio: "inherit" });
+
+{
+  const verify = await browser.newContext();
+  const vp = await verify.newPage();
+  try {
+    await managerLogin(vp, INITIAL_PW);
+    if (vp.url().includes("change-password")) pass("test manager initial password (preview reset)", []);
+    else fail("test manager initial password (preview reset)", `expected change-password, got ${vp.url()}`);
+  } catch (e) {
+    fail("test manager initial password (preview reset)", e instanceof Error ? e.message : String(e));
+  }
+  await verify.close();
+}
 
 await browser.close();
 
