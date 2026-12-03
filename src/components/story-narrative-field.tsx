@@ -9,6 +9,8 @@ type StoryNarrativeFieldProps = Omit<ComponentProps<typeof Textarea>, "value" | 
   narrative: string;
   maxChars: number;
   cardFull: boolean;
+  /** True only when DOM story box overflows — hard-stop growth. */
+  boxPacked?: boolean;
   onApplyRaw: (raw: string, caret?: number) => void;
   onMerge: (insert: string, start: number, end: number) => void;
   consumeCaret: () => number | null;
@@ -16,18 +18,11 @@ type StoryNarrativeFieldProps = Omit<ComponentProps<typeof Textarea>, "value" | 
   counterVerify?: boolean;
 };
 
-function isDeletionKey(event: React.KeyboardEvent): boolean {
-  if (event.key === "Backspace" || event.key === "Delete") return true;
-  if (event.key === "Unidentified" && (event.keyCode === 8 || event.keyCode === 46 || event.keyCode === 229)) {
-    return true;
-  }
-  return false;
-}
-
 export function StoryNarrativeField({
   narrative,
   maxChars,
   cardFull,
+  boxPacked = false,
   onApplyRaw,
   onMerge,
   consumeCaret,
@@ -37,8 +32,7 @@ export function StoryNarrativeField({
   ...rest
 }: StoryNarrativeFieldProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const showCardFull = cardFull;
-  const tone = storyFieldCounterTone(narrative.length, maxChars, showCardFull, storyFitSlackPx);
+  const tone = storyFieldCounterTone(narrative.length, maxChars, cardFull, storyFitSlackPx);
 
   useLayoutEffect(() => {
     const caret = consumeCaret();
@@ -65,28 +59,11 @@ export function StoryNarrativeField({
           onMerge(paste, el.selectionStart ?? narrative.length, el.selectionEnd ?? narrative.length);
           onPaste?.(event);
         }}
-        onKeyDown={(event) => {
-          if (!showCardFull || event.ctrlKey || event.metaKey || event.altKey) return;
-          if (isDeletionKey(event)) return;
-          const allowed = [
-            "ArrowLeft",
-            "ArrowRight",
-            "ArrowUp",
-            "ArrowDown",
-            "Home",
-            "End",
-            "Tab",
-          ];
-          if (allowed.includes(event.key)) return;
-          if (event.key === "Enter") {
-            event.preventDefault();
-          }
-        }}
       />
       <FieldCharCounter
         length={narrative.length}
         max={maxChars}
-        cardFull={showCardFull}
+        cardFull={cardFull}
         toneOverride={tone}
         {...(counterVerify ? { "data-verify-editor-story-counter": true } : {})}
       />

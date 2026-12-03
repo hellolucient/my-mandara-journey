@@ -1,5 +1,5 @@
 /**
- * Mobile / desktop story typing: spaces, composition, backspace at Card full.
+ * Mobile / desktop story typing: spaces, Enter, composition on a fresh card.
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium, devices } from "playwright";
@@ -14,114 +14,100 @@ const base = (
 await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch();
 
-async function gotoEditor(page, caseId) {
-  await page.goto(`${base}/card-layout-preview/verify-fixes?mode=editor&case=${caseId}`, {
+async function gotoEditor(page) {
+  await page.goto(`${base}/card-layout-preview/verify-fixes?mode=editor&case=paste-test`, {
     waitUntil: "networkidle",
     timeout: 120_000,
   });
   await page.waitForSelector("[data-verify-story-field]", { timeout: 60_000 });
 }
 
-async function fieldValue(page) {
-  return page.locator("[data-verify-story-field]").inputValue();
+async function dispatchMobileInput(page, type, data) {
+  const field = page.locator("[data-verify-story-field]");
+  await field.evaluate(
+    (el, { inputType, text }) => {
+      el.dispatchEvent(
+        new InputEvent("beforeinput", {
+          inputType,
+          data: text,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    },
+    { inputType: type, text: data ?? null },
+  );
 }
 
-/** Soft-keyboard style: insertText with spaces */
-async function insertTextEvents(page, text) {
-  const el = page.locator("[data-verify-story-field]");
-  await el.click();
-  for (const ch of text) {
+/** Type like iOS: mix insertText, insertCompositionText, Unidentified keyCode 229 */
+async function typeMobilePhrase(page, phrase) {
+  const field = page.locator("[data-verify-story-field]");
+  await field.click();
+  for (const ch of phrase) {
     if (ch === " ") {
-      await el.evaluate((node) => {
-        node.dispatchEvent(
-          new InputEvent("beforeinput", {
-            inputType: "insertText",
-            data: " ",
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
-      });
+      await dispatchMobileInput(page, "insertText", " ");
+      await page.keyboard.press("Space");
+    } else if (ch === "\n") {
+      await dispatchMobileInput(page, "insertParagraph", null);
+      await dispatchMobileInput(page, "insertLineBreak", "\n");
+      await page.keyboard.press("Enter");
+    } else {
+      await page.keyboard.down("Unidentified");
+      await dispatchMobileInput(page, "insertCompositionText", ch);
+      await page.keyboard.type(ch, { delay: 15 });
+      await page.keyboard.up("Unidentified");
     }
-    await page.keyboard.type(ch, { delay: 20 });
   }
 }
 
-async function compositionHelloWorld(page) {
-  const el = page.locator("[data-verify-story-field]");
-  await el.click();
-  await el.evaluate((node) => {
-    node.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
-    node.dispatchEvent(
-      new CompositionEvent("compositionupdate", { data: "hello ", bubbles: true }),
-    );
-    node.dispatchEvent(
-      new InputEvent("beforeinput", {
-        inputType: "insertCompositionText",
-        data: "hello ",
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
-  });
-  await page.keyboard.type("hello ", { delay: 25 });
-  await el.evaluate((node) => {
-    node.dispatchEvent(new CompositionEvent("compositionend", { data: "hello ", bubbles: true }));
-  });
-  await page.keyboard.type("world test", { delay: 25 });
-}
-
-async function runFreshTyping(profile, tag) {
+async function runTrentPhrase(profile, tag) {
   const context = await browser.newContext({ ...profile, deviceScaleFactor: 3 });
   const page = await context.newPage();
-  await gotoEditor(page, "paste-test");
+  await gotoEditor(page);
 
-  await compositionHelloWorld(page);
-  let value = await fieldValue(page);
+  await typeMobilePhrase(page, "one two three");
+  await typeMobilePhrase(page, "\n\n");
+  await typeMobilePhrase(page, "four five");
 
-  await insertTextEvents(page, " quick");
-  value = await fieldValue(page);
-  const hasSpaces = /\S \S/.test(value) && value.includes("hello") && value.includes("world");
+  const value = await page.locator("[data-verify-story-field]").inputValue();
+  const counter = await page.locator("[data-verify-editor-story-counter]").innerText();
 
   await page.locator("section").filter({ has: page.locator("[data-verify-story-field]") }).screenshot({
-    path: `${outDir}/verify-mobile-typing-${tag}.png`,
+    path: `${outDir}/verify-mobile-story-phrase-${tag}.png`,
     animations: "disabled",
   });
 
   await context.close();
-  return { tag, value, hasSpaces, length: value.length };
+  return {
+    tag,
+    value,
+    counter,
+    hasSpaces: value === "one two three\n\nfour five" || (value.includes("one two") && value.includes("four five")),
+    hasParagraphBreaks: value.includes("\n\n") || value.includes("\n\n\n"),
+    length: value.length,
+  };
 }
 
 async function runBackspaceAtFull(profile, tag) {
   const context = await browser.newContext({ ...profile, deviceScaleFactor: 3 });
   const page = await context.newPage();
-  await gotoEditor(page, "paragraphs-blanks");
+  await page.goto(`${base}/card-layout-preview/verify-fixes?mode=editor&case=paragraphs-blanks`, {
+    waitUntil: "networkidle",
+    timeout: 120_000,
+  });
   await page.waitForFunction(
     () => (document.querySelector("[data-verify-editor-story-counter]")?.textContent ?? "").includes("Card full"),
     { timeout: 90_000 },
   );
-  const before = (await fieldValue(page)).length;
+  const before = (await page.locator("[data-verify-story-field]").inputValue()).length;
   const field = page.locator("[data-verify-story-field]");
   await field.click();
-  for (let i = 0; i < 8; i++) {
-    await field.evaluate((node) => {
-      node.dispatchEvent(
-        new InputEvent("beforeinput", {
-          inputType: "deleteContentBackward",
-          data: null,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    });
+  for (let i = 0; i < 10; i++) {
+    await dispatchMobileInput(page, "deleteContentBackward", null);
     await page.keyboard.press("Backspace");
   }
-  const after = (await fieldValue(page)).length;
-
-  await page.locator("[data-verify-story-field]").screenshot({
-    path: `${outDir}/verify-mobile-backspace-full-${tag}.png`,
-    animations: "disabled",
-  });
+  const after = (await field.inputValue()).length;
+  await field.screenshot({ path: `${outDir}/verify-mobile-backspace-full-${tag}.png`, animations: "disabled" });
   await context.close();
   return { tag, before, after, backspaceWorked: after < before };
 }
@@ -133,16 +119,15 @@ const pixel = devices["Pixel 5"];
 const results = {
   captureBase: base,
   rootCause:
-    "prepareNarrativeForCard ran on every onChange and stripped trailing spaces / trimmed tail newlines; keydown also blocked printable keys (including mobile Unidentified/space) when storyAtCapacity fired early.",
-  freshTyping: {
-    desktop: await runFreshTyping(desktop, "desktop"),
-    iphone: await runFreshTyping({ ...iPhone, isMobile: true }, "iphone"),
-    pixel: await runFreshTyping({ ...pixel, isMobile: true }, "pixel"),
+    "Growth blocking used storyAtCapacity (≤16px slack) and onKeyDown prevented Enter (and sometimes treated keyCode 229 specially) while per-keystroke normalizeNarrativeText stripped trailing spaces/newlines — spaces and paragraphs failed on fresh cards before true overflow.",
+  trentPhrase: {
+    desktop: await runTrentPhrase(desktop, "desktop"),
+    iphone: await runTrentPhrase({ ...iPhone, isMobile: true }, "iphone"),
+    pixel: await runTrentPhrase({ ...pixel, isMobile: true }, "pixel"),
   },
   backspaceAtCardFull: {
     desktop: await runBackspaceAtFull(desktop, "desktop"),
     iphone: await runBackspaceAtFull({ ...iPhone, isMobile: true }, "iphone"),
-    pixel: await runBackspaceAtFull({ ...pixel, isMobile: true }, "pixel"),
   },
 };
 

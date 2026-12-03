@@ -24,9 +24,9 @@ export function useStoryNarrativeLimit(
   const boxPacked =
     contentFit.storyOverflow ||
     (contentFit.storySlackPx !== null && contentFit.storySlackPx <= 0);
-  const storyAtCapacity =
-    boxPacked ||
-    (contentFit.storySlackPx !== null && contentFit.storySlackPx <= STORY_CAPACITY_SLACK_PX);
+  /** Warn/red counter only — does not block typing until the box actually overflows. */
+  const nearCapacity =
+    contentFit.storySlackPx !== null && contentFit.storySlackPx <= STORY_CAPACITY_SLACK_PX;
 
   useLayoutEffect(() => {
     const cap = lastFitting.current;
@@ -43,15 +43,15 @@ export function useStoryNarrativeLimit(
       if (slack === null || slack > COMFORTABLE_STORY_SLACK_PX) {
         lastFitting.current = narrative;
       }
-      setCardFull(storyAtCapacity);
+      setCardFull(nearCapacity);
     }
-  }, [boxPacked, narrative, contentFit.storySlackPx, storyAtCapacity]);
+  }, [boxPacked, narrative, contentFit.storySlackPx, nearCapacity]);
 
   const applyRawValue = useCallback(
     (raw: string, caret?: number) => {
       const previous = lastFitting.current;
       const next = prepareNarrativeLiveEdit(raw, maxChars);
-      if (storyAtCapacity && next.length > previous.length) {
+      if (boxPacked && next.length > previous.length) {
         return;
       }
       if (caret !== undefined) {
@@ -59,20 +59,20 @@ export function useStoryNarrativeLimit(
       }
       setNarrative(next);
     },
-    [maxChars, storyAtCapacity],
+    [boxPacked, maxChars],
   );
 
   const mergeFromEditor = useCallback(
     (insert: string, selectionStart: number, selectionEnd: number) => {
       const previous = lastFitting.current;
       const { text, caret } = mergeNarrativeEdit(narrative, insert, selectionStart, selectionEnd, maxChars);
-      if (storyAtCapacity && text.length > previous.length) {
+      if (boxPacked && text.length > previous.length) {
         return;
       }
       caretAfterRevert.current = caret;
       setNarrative(text);
     },
-    [maxChars, narrative, storyAtCapacity],
+    [boxPacked, maxChars, narrative],
   );
 
   const consumeCaret = useCallback(() => {
@@ -85,7 +85,8 @@ export function useStoryNarrativeLimit(
     narrative,
     applyRawValue,
     mergeFromEditor,
-    cardFull,
+    cardFull: boxPacked || nearCapacity,
+    boxPacked,
     storyFitSlackPx: contentFit.storySlackPx,
     contentFit,
     consumeCaret,

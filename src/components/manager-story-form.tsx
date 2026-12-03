@@ -149,6 +149,7 @@ export function ManagerStoryForm({
     applyRawValue,
     mergeFromEditor,
     cardFull,
+    boxPacked,
     storyFitSlackPx,
     consumeCaret,
   } = useStoryNarrativeLimit(initial.narrative, MANAGER_STORY_CHAR_LIMIT, previewCardRef, measureSalt);
@@ -410,6 +411,7 @@ export function ManagerStoryForm({
             narrative={narrative}
             maxChars={MANAGER_STORY_CHAR_LIMIT}
             cardFull={cardFull}
+            boxPacked={boxPacked}
             storyFitSlackPx={storyFitSlackPx}
             onApplyRaw={applyRawValue}
             onMerge={mergeFromEditor}
