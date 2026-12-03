@@ -1,5 +1,11 @@
 import { sql } from "@/lib/db";
 import { ownerStoryManagerId } from "@/lib/auth";
+import { managerGoalEvent } from "@/lib/manager-goal";
+import {
+  MANAGER_CARD_FLAG,
+  clipManagerStoryFieldsForSave,
+  managerMissingRequiredFields,
+} from "@/lib/manager-story-validate";
 import { placeById } from "@/lib/places";
 import {
   EVENT_KINDS,
@@ -28,6 +34,7 @@ type StoryRow = {
   events: unknown;
   import_flags: unknown;
   narrative_is_draft: boolean;
+  manager_submitted?: boolean;
   updated_at: Date | string;
 };
 
@@ -143,12 +150,14 @@ export function toStory(row: StoryRow): Story {
     events: cleanEvents(row.events),
     importFlags: cleanImportFlags(row.import_flags),
     narrativeIsDraft: Boolean(row.narrative_is_draft),
+    managerSubmitted: Boolean(row.manager_submitted),
     updatedAt: updated,
   };
 }
 
 const STORY_COLUMNS = `id, manager_id, name, role, property_name, location_label, place_id,
-  since_label, pronoun, quote, narrative, photos, events, import_flags, narrative_is_draft, updated_at`;
+  since_label, pronoun, quote, narrative, photos, events, import_flags, narrative_is_draft,
+  coalesce(manager_submitted, false) as manager_submitted, updated_at`;
 
 export async function listStories(): Promise<Story[]> {
   const ownerId = await ownerStoryManagerId();
@@ -238,14 +247,87 @@ export function parseStoryForm(formData: FormData): { input: StoryInput } | { er
   };
 }
 
-export async function insertStory(_managerId: string | null, input: StoryInput): Promise<string> {
+/** Manager self-serve card — caps enforced; required fields may be empty (draft save). */
+export function parseManagerStoryForm(
+  formData: FormData,
+): { input: StoryInput; managerSubmitted: boolean; complete: boolean } | { error: string } {
+  let photos: StoryPhoto[] = [];
+  try {
+    photos = cleanPhotos(JSON.parse(String(formData.get("photos") ?? "[]")));
+  } catch {
+    return { error: "Those photographs could not be read. Try them again." };
+  }
+
+  const goalRaw = String(formData.get("goalDetail") ?? "");
+  const clipped = clipManagerStoryFieldsForSave({
+    name: String(formData.get("name") ?? ""),
+    sinceLabel: String(formData.get("sinceLabel") ?? ""),
+    quote: String(formData.get("quote") ?? ""),
+    goalDetail: goalRaw,
+    narrative: String(formData.get("narrative") ?? ""),
+    photos,
+  });
+  if (!clipped.ok) return { error: clipped.error };
+
+  const { fields } = clipped;
+  const missing = managerMissingRequiredFields(fields);
+  const complete = missing.length === 0;
+
+  const pronounValue = String(formData.get("pronoun") ?? "she");
+  const pronoun = PRONOUNS.includes(pronounValue as Pronoun) ? (pronounValue as Pronoun) : "she";
+  const placeIdRaw = String(formData.get("placeId") ?? "");
+  const existingGoalId = String(formData.get("goalEventId") ?? "").trim() || undefined;
+
+  const goalEvents =
+    fields.goalDetail.trim().length > 0
+      ? [managerGoalEvent(fields.goalDetail, existingGoalId)]
+      : existingGoalId
+        ? [managerGoalEvent("", existingGoalId)]
+        : [];
+
+  let importFlags: string[] = [];
+  try {
+    const raw = JSON.parse(String(formData.get("importFlags") ?? "[]"));
+    if (Array.isArray(raw)) importFlags = raw.filter((f): f is string => typeof f === "string");
+  } catch {
+    importFlags = [];
+  }
+  if (!importFlags.includes(MANAGER_CARD_FLAG)) importFlags = [...importFlags, MANAGER_CARD_FLAG];
+
+  return {
+    managerSubmitted: complete,
+    complete,
+    input: {
+      name: fields.name,
+      role: clip(formData.get("role"), 80) || "Therapist",
+      propertyName: clip(formData.get("propertyName"), 80),
+      locationLabel: clip(formData.get("locationLabel"), 80),
+      placeId: placeById(placeIdRaw) ? placeIdRaw : "",
+      sinceLabel: fields.sinceLabel,
+      pronoun,
+      quote: fields.quote,
+      narrative: fields.narrative,
+      photos: fields.photos,
+      events: goalEvents,
+      importFlags,
+      narrativeIsDraft: !complete,
+    },
+  };
+}
+
+export async function insertStory(
+  _managerId: string | null,
+  input: StoryInput,
+  opts?: { managerSubmitted?: boolean },
+): Promise<string> {
   const managerId = _managerId ?? (await ownerStoryManagerId());
   const id = crypto.randomUUID();
   await sql(
     `insert into stories (
       id, manager_id, name, role, property_name, location_label, place_id,
-      since_label, pronoun, quote, narrative, photos, events, import_flags, narrative_is_draft
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13::jsonb,$14::jsonb,$15)`,
+      since_label, pronoun, quote, narrative, photos, events, import_flags, narrative_is_draft,
+      manager_submitted
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13::jsonb,$14::jsonb,$15,$16)`,
     [
       id,
       managerId,
@@ -262,12 +344,18 @@ export async function insertStory(_managerId: string | null, input: StoryInput):
       JSON.stringify(input.events),
       JSON.stringify(input.importFlags ?? []),
       Boolean(input.narrativeIsDraft),
+      Boolean(opts?.managerSubmitted),
     ],
   );
   return id;
 }
 
-export async function updateStory(id: string, _managerId: string | null, input: StoryInput): Promise<boolean> {
+export async function updateStory(
+  id: string,
+  _managerId: string | null,
+  input: StoryInput,
+  opts?: { managerSubmitted?: boolean },
+): Promise<boolean> {
   const managerId = _managerId ?? (await ownerStoryManagerId());
   const rows = await sql<{ id: string }>(
     `update stories set
@@ -284,6 +372,7 @@ export async function updateStory(id: string, _managerId: string | null, input: 
       events = $13::jsonb,
       import_flags = $14::jsonb,
       narrative_is_draft = $15,
+      manager_submitted = coalesce($16, manager_submitted),
       updated_at = now()
     where id = $1 and manager_id = $2
     returning id`,
@@ -303,6 +392,7 @@ export async function updateStory(id: string, _managerId: string | null, input: 
       JSON.stringify(input.events),
       JSON.stringify(input.importFlags ?? []),
       Boolean(input.narrativeIsDraft),
+      opts?.managerSubmitted === undefined ? null : opts.managerSubmitted,
     ],
   );
   return rows.length > 0;

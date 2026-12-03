@@ -47,6 +47,8 @@ export type Story = {
   events: StoryEvent[];
   importFlags: string[];
   narrativeIsDraft: boolean;
+  /** Spa-manager self-serve card (no quote placeholder on print). */
+  managerSubmitted?: boolean;
   updatedAt: string;
 };
 

@@ -4,6 +4,7 @@ import { CardFrontB } from "@/components/card-front-b";
 import { getWallCardLayout, type WallCardLayout } from "@/lib/card-layout";
 import { STORY_CARD_CHAR_LIMIT_B } from "@/lib/card-constants";
 import type { APhotoBandPreset } from "@/lib/card-layout-a";
+import { isManagerPortalStory } from "@/lib/manager-story-validate";
 import type { Story } from "@/lib/types";
 
 export function CardFront({
@@ -12,16 +13,26 @@ export function CardFront({
   showReviewNotes = false,
   layout,
   photoBandPreset,
+  managerCard = false,
 }: {
   story: Story;
   sample?: boolean;
   showReviewNotes?: boolean;
   layout?: WallCardLayout;
   photoBandPreset?: APhotoBandPreset;
+  managerCard?: boolean;
 }) {
   const mode = layout ?? getWallCardLayout();
+  const isManagerCard = managerCard || isManagerPortalStory(story);
   if (mode === "B") {
-    return <CardFrontB story={story} sample={sample} showReviewNotes={showReviewNotes} />;
+    return (
+      <CardFrontB
+        story={story}
+        sample={sample}
+        showReviewNotes={showReviewNotes}
+        managerCard={isManagerCard}
+      />
+    );
   }
   return (
     <CardFrontA
@@ -40,6 +51,7 @@ export function StorySheets({
   printBreak,
   showReviewNotes = false,
   layout,
+  managerCard = false,
 }: {
   story: Story;
   sample?: boolean;
@@ -47,6 +59,7 @@ export function StorySheets({
   printBreak?: boolean;
   showReviewNotes?: boolean;
   layout?: WallCardLayout;
+  managerCard?: boolean;
 }) {
   const exportId = cardId ? `card-export-${cardId}` : undefined;
   return (
@@ -62,6 +75,7 @@ export function StorySheets({
               sample={sample}
               showReviewNotes={showReviewNotes}
               layout={layout}
+              managerCard={managerCard}
             />
           </div>
         </SheetScaler>

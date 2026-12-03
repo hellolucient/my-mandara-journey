@@ -15,9 +15,18 @@ import {
   B_STORY_BOTTOM_INSET_MM,
   bStoryBoxHeightMm,
 } from "@/lib/card-layout-b";
+import { managerGoalDetail } from "@/lib/manager-goal";
+import { isManagerPortalStory } from "@/lib/manager-story-validate";
 import { formatSince, type Story, type StoryPhoto } from "@/lib/types";
 
-const quoteClampStyle = {
+const quoteClampManagerStyle = {
+  display: "-webkit-box",
+  WebkitBoxOrient: "vertical" as const,
+  WebkitLineClamp: 2,
+  overflow: "hidden",
+};
+
+const quoteClampOwnerStyle = {
   display: "-webkit-box",
   WebkitBoxOrient: "vertical" as const,
   WebkitLineClamp: 3,
@@ -153,10 +162,13 @@ export function CardFrontB({
   story,
   sample = false,
   showReviewNotes = false,
+  managerCard = false,
 }: {
   story: Story;
   sample?: boolean;
   showReviewNotes?: boolean;
+  /** Manager self-serve: required fields only, no quote placeholder, show goal line. */
+  managerCard?: boolean;
 }) {
   const name = story.name.trim() || "Name";
   const property = story.propertyName.trim();
@@ -165,6 +177,8 @@ export function CardFrontB({
   const meta = [property, showLocation ? location : ""].filter(Boolean).join("  ·  ");
   const since = formatSince(story.sinceLabel);
   const quote = story.quote.trim();
+  const goalDetail = managerGoalDetail(story.events);
+  const showManagerShell = managerCard || isManagerPortalStory(story);
   const narrative = story.narrative.trim();
   const reviewOn = showReviewNotes && !sample;
   const photos = story.photos.slice(0, B_MAX_PHOTOS);
@@ -213,19 +227,27 @@ export function CardFrontB({
             <p className="font-serif mt-0.5 line-clamp-1 text-[13px] text-[#8a623c] italic">
               {since ? `With Mandara since ${since}` : "\u00a0"}
             </p>
-            <div className="mt-1.5 min-h-0 overflow-hidden">
+            <div className="mt-1.5 flex min-h-0 flex-col gap-0.5 overflow-hidden">
               {quote ? (
                 <blockquote
                   className="font-serif text-[18px] leading-snug font-semibold text-[#1e4038] italic"
-                  style={quoteClampStyle}
+                  style={showManagerShell ? quoteClampManagerStyle : quoteClampOwnerStyle}
                 >
                   “{quote}
                 </blockquote>
-              ) : (
-                <p className="font-serif text-[18px] font-semibold text-[#7a6d5e] italic" style={quoteClampStyle}>
+              ) : showManagerShell ? null : (
+                <p
+                  className="font-serif text-[18px] font-semibold text-[#7a6d5e] italic"
+                  style={quoteClampOwnerStyle}
+                >
                   {CARD_QUOTE_PLACEHOLDER}
                 </p>
               )}
+              {showManagerShell && goalDetail ? (
+                <p className="line-clamp-1 font-serif text-[12px] leading-snug text-[#5e6b64] italic">
+                  {goalDetail}
+                </p>
+              ) : null}
             </div>
           </div>
 

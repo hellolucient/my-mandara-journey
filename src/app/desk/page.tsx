@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ManagerCardStatusBadge } from "@/components/manager-card-status-badge";
+import { isManagerPortalStory } from "@/lib/manager-story-validate";
 import { listStories } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +32,12 @@ export default async function DeskPage() {
             className="inline-flex h-11 items-center rounded-full border border-[#d3c4ae] px-5 text-sm text-[#1e4038]"
           >
             Add manually
+          </Link>
+          <Link
+            href="/desk/manager/new"
+            className="inline-flex h-11 items-center rounded-full border border-[#d3c4ae] px-5 text-sm text-[#1e4038]"
+          >
+            Manager card (preview)
           </Link>
         </div>
       </div>
@@ -70,7 +78,10 @@ export default async function DeskPage() {
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-display truncate text-2xl text-[#1a3f36]">{story.name}</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display truncate text-2xl text-[#1a3f36]">{story.name.trim() || "Unnamed card"}</h2>
+                    <ManagerCardStatusBadge story={story} />
+                  </div>
                   <p className="truncate text-sm text-[#5e6b64]">
                     {[story.role, story.propertyName, story.locationLabel].filter(Boolean).join(" · ")}
                   </p>
@@ -83,10 +94,16 @@ export default async function DeskPage() {
                     <p className="mt-0.5 text-xs italic text-[#8a623c]">Story is a draft from timeline</p>
                   ) : null}
                   <div className="mt-3 flex gap-3 text-sm">
-                    <Link href={`/desk/${story.id}/card`} className="text-[#1e4038] underline-offset-4 hover:underline">
+                    <Link
+                      href={isManagerPortalStory(story) ? `/desk/manager/${story.id}/card` : `/desk/${story.id}/card`}
+                      className="text-[#1e4038] underline-offset-4 hover:underline"
+                    >
                       Open card
                     </Link>
-                    <Link href={`/desk/${story.id}`} className="text-[#1e4038] underline-offset-4 hover:underline">
+                    <Link
+                      href={isManagerPortalStory(story) ? `/desk/manager/${story.id}` : `/desk/${story.id}`}
+                      className="text-[#1e4038] underline-offset-4 hover:underline"
+                    >
                       Edit
                     </Link>
                   </div>

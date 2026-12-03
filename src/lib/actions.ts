@@ -14,7 +14,7 @@ import {
 import { parseProfileDocx } from "@/lib/docx-import";
 import { sql } from "@/lib/db";
 import { sampleStory } from "@/lib/sample-story";
-import { insertStory, parseStoryForm, updateStory } from "@/lib/stories";
+import { insertStory, parseManagerStoryForm, parseStoryForm, updateStory } from "@/lib/stories";
 import { MAX_PHOTOS, photoFromSrc } from "@/lib/types";
 
 export type FormState = { error?: string; saved?: boolean } | null;
@@ -61,6 +61,29 @@ export async function ownerLogin(_prev: FormState, formData: FormData): Promise<
 export async function logout(): Promise<void> {
   await clearSession();
   redirect("/");
+}
+
+export async function saveManagerStory(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireOwner();
+  const managerId = await ownerStoryManagerId();
+  const parsed = parseManagerStoryForm(formData);
+  if ("error" in parsed) return { error: parsed.error };
+
+  const existingId = String(formData.get("id") ?? "");
+  const opts = { managerSubmitted: parsed.managerSubmitted };
+
+  if (existingId) {
+    const saved = await updateStory(existingId, managerId, parsed.input, opts);
+    if (!saved) return { error: "That card is no longer in the workspace." };
+    revalidatePath("/desk");
+    revalidatePath(`/desk/manager/${existingId}`);
+    revalidatePath(`/desk/manager/${existingId}/card`);
+    redirect(`/desk/manager/${existingId}`);
+  }
+
+  const id = await insertStory(managerId, parsed.input, opts);
+  revalidatePath("/desk");
+  redirect(`/desk/manager/${id}`);
 }
 
 export async function saveStory(_prev: FormState, formData: FormData): Promise<FormState> {
