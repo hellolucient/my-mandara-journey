@@ -27,6 +27,14 @@ export function useStoryNarrativeLimit(
       if (narrative !== lastFitting.current) {
         setNarrative(lastFitting.current);
         caretAfterRevert.current = lastFitting.current.length;
+      } else {
+        const blocks = narrative.split(/\n\n/).filter((b) => b.length > 0);
+        const trimmed = blocks.length > 1 ? blocks.slice(0, -1).join("\n\n") : "";
+        if (trimmed.length > 0 && trimmed.length < narrative.length) {
+          lastFitting.current = trimmed;
+          setNarrative(trimmed);
+          caretAfterRevert.current = trimmed.length;
+        }
       }
       setCardFull(true);
     } else {

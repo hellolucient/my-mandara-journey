@@ -29,7 +29,9 @@ export function StoryNarrativeField({
   ...rest
 }: StoryNarrativeFieldProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const tone = storyFieldCounterTone(narrative.length, maxChars, cardFull, storyFitSlackPx);
+  const showCardFull =
+    cardFull || (storyFitSlackPx !== null && storyFitSlackPx <= 0 && narrative.length < maxChars);
+  const tone = storyFieldCounterTone(narrative.length, maxChars, showCardFull, storyFitSlackPx);
 
   useLayoutEffect(() => {
     const caret = consumeCaret();
@@ -57,7 +59,7 @@ export function StoryNarrativeField({
           onPaste?.(event);
         }}
         onKeyDown={(event) => {
-          if (cardFull && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          if (showCardFull && !event.ctrlKey && !event.metaKey && !event.altKey) {
             const allowed = [
               "Backspace",
               "Delete",
@@ -82,7 +84,7 @@ export function StoryNarrativeField({
       <FieldCharCounter
         length={narrative.length}
         max={maxChars}
-        cardFull={cardFull}
+        cardFull={showCardFull}
         toneOverride={tone}
         {...(counterVerify ? { "data-verify-editor-story-counter": true } : {})}
       />

@@ -32,7 +32,7 @@ export function FieldCharCounter({
         : {})}
     >
       {formatCharCounter(length, max)}
-      {cardFull ? <span className="ml-2">· Card full</span> : null}
+      {cardFull ? <span className="ml-2 font-medium">· Card full</span> : null}
     </p>
   );
 }
