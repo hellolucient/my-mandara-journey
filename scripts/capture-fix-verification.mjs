@@ -264,21 +264,20 @@ async function captureParagraphsCardFull() {
   const previewSheet = page.locator("[data-verify-editor-shell] [data-card-ready]").first();
   await previewSheet.waitFor({ timeout: 60_000 });
 
-  const para = "A quiet morning at the spa.\n\n";
-
-  const fillMeta = await page.evaluate((paragraph) => {
+  const fillMeta = await page.evaluate(() => {
     const el = document.querySelector("[data-verify-story-field]");
     if (!el) return { ok: false };
     const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")?.set;
     let text = el.value;
-    for (let i = 0; i < 200; i++) {
-      const next = text.endsWith("\n\n") || !text ? text + paragraph : `${text}\n\n${paragraph.trim()}`;
+    for (let i = 0; i < 120; i++) {
+      const next = `${text}\n\n\n\n\n\n\n\n`;
       setter?.call(el, next);
       el.dispatchEvent(new Event("input", { bubbles: true }));
       text = el.value;
       const counter = document.querySelector("[data-verify-editor-story-counter]");
       const tone = counter?.getAttribute("data-counter-tone");
-      if (tone === "card-full") break;
+      const counterText = counter?.textContent ?? "";
+      if (tone === "card-full" || counterText.includes("Card full")) break;
     }
     return {
       ok: true,
@@ -286,9 +285,19 @@ async function captureParagraphsCardFull() {
       counterTone: document.querySelector("[data-verify-editor-story-counter]")?.getAttribute("data-counter-tone"),
       counterText: document.querySelector("[data-verify-editor-story-counter]")?.textContent ?? "",
     };
-  }, para);
+  });
 
-  await page.waitForSelector('[data-counter-tone="card-full"]', { timeout: 60_000 });
+  await page.waitForFunction(
+    () => {
+      const c = document.querySelector("[data-verify-editor-story-counter]");
+      if (!c) return false;
+      return (
+        c.getAttribute("data-counter-tone") === "card-full" ||
+        (c.textContent ?? "").includes("Card full")
+      );
+    },
+    { timeout: 90_000 },
+  );
   const beforePasteLen = await field.inputValue().then((v) => v.length);
 
   await page.evaluate(() => {

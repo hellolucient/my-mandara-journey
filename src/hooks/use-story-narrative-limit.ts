@@ -18,8 +18,12 @@ export function useStoryNarrativeLimit(
 
   const contentFit = useCardContentFit(previewRef, `${measureSalt}|${narrative.length}|${narrative.slice(-8)}`);
 
+  const boxPacked =
+    contentFit.storyOverflow ||
+    (contentFit.storySlackPx !== null && contentFit.storySlackPx <= 0);
+
   useLayoutEffect(() => {
-    if (contentFit.storyOverflow) {
+    if (boxPacked) {
       if (narrative !== lastFitting.current) {
         setNarrative(lastFitting.current);
         caretAfterRevert.current = lastFitting.current.length;
@@ -29,7 +33,7 @@ export function useStoryNarrativeLimit(
       lastFitting.current = narrative;
       setCardFull(false);
     }
-  }, [contentFit.storyOverflow, narrative]);
+  }, [boxPacked, narrative]);
 
   const applyRawValue = useCallback(
     (raw: string, caret?: number) => {
@@ -71,6 +75,6 @@ export function useStoryNarrativeLimit(
     storyFitSlackPx: contentFit.storySlackPx,
     contentFit,
     consumeCaret,
-    fitsCardStory: !contentFit.storyOverflow,
+    fitsCardStory: !boxPacked,
   };
 }

@@ -44,6 +44,14 @@ function paragraphNarrative(paragraphs: number): string {
   return Array.from({ length: paragraphs }, () => PARA_SENTENCE).join("\n\n");
 }
 
+function proseWithParagraphGaps(charCount: number): string {
+  let out = "";
+  while (out.length < charCount + PARA_SENTENCE.length) {
+    out = out ? `${out}\n\n${PARA_SENTENCE}` : PARA_SENTENCE;
+  }
+  return out.slice(0, charCount);
+}
+
 const zoomStoryBase: Omit<Story, "id" | "name" | "photos"> = {
   managerId: "",
   role: "Therapist",
@@ -136,7 +144,7 @@ function builtInCase(caseId: string | null): Story | null {
       id: "paragraphs-blanks",
       name: "Paragraphs + blanks",
       quote: TRENT_QUOTE,
-      narrative: paragraphNarrative(3),
+      narrative: proseWithParagraphGaps(700),
       photos: trentPhotos(),
     };
   }
