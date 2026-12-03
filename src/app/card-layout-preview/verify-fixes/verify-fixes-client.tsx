@@ -144,7 +144,7 @@ function builtInCase(caseId: string | null): Story | null {
       id: "paragraphs-blanks",
       name: "Paragraphs + blanks",
       quote: TRENT_QUOTE,
-      narrative: proseWithParagraphGaps(700),
+      narrative: proseWithParagraphGaps(708),
       photos: trentPhotos(),
     };
   }

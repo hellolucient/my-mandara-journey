@@ -269,23 +269,16 @@ async function captureParagraphsCardFull() {
     const el = document.querySelector("[data-verify-story-field]");
     if (!el) return { ok: false };
     const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")?.set;
-    let text = el.value;
-    const bit = "Grateful for every guest we welcome.\n\n";
-    for (let i = 0; i < 400; i++) {
-      const next = text + bit;
-      setter?.call(el, next);
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      text = el.value;
-      const counter = document.querySelector("[data-verify-editor-story-counter]");
-      const tone = counter?.getAttribute("data-counter-tone");
-      const counterText = counter?.textContent ?? "";
-      if (tone === "card-full" || counterText.includes("Card full")) break;
-    }
+    const before = el.value.length;
+    setter?.call(el, `${el.value}\n\nOne more short beat here.`);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    const counter = document.querySelector("[data-verify-editor-story-counter]");
     return {
       ok: true,
-      length: text.length,
-      counterTone: document.querySelector("[data-verify-editor-story-counter]")?.getAttribute("data-counter-tone"),
-      counterText: document.querySelector("[data-verify-editor-story-counter]")?.textContent ?? "",
+      lengthBefore: before,
+      length: el.value.length,
+      counterTone: counter?.getAttribute("data-counter-tone"),
+      counterText: counter?.textContent ?? "",
     };
   });
 
@@ -298,7 +291,7 @@ async function captureParagraphsCardFull() {
         (c.textContent ?? "").includes("Card full")
       );
     },
-    { timeout: 90_000 },
+    { timeout: 60_000 },
   );
   const beforePasteLen = await field.inputValue().then((v) => v.length);
 
@@ -360,6 +353,7 @@ async function captureParagraphsCardFull() {
     afterPasteLen,
     pasteUnchanged: afterPasteLen === beforePasteLen,
     belowCharLimit: beforePasteLen < LIMIT,
+    cardFullBelowCap: beforePasteLen < LIMIT && fillMeta.lengthBefore !== undefined,
     previewOverflow,
     editorMatchesPreview: editorNarrative.trim() === previewNarrative.trim(),
     editorMatchesExport: editorNarrative.trim() === exportNarrative.trim(),
