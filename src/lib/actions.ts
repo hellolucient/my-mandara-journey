@@ -14,6 +14,11 @@ import {
 import { parseProfileDocx } from "@/lib/docx-import";
 import { sql } from "@/lib/db";
 import { sampleStory } from "@/lib/sample-story";
+import {
+  createManagerAccount,
+  ownerResetManagerPassword,
+  setManagerDisabled,
+} from "@/lib/manager-accounts";
 import { insertStory, parseManagerStoryForm, parseStoryForm, updateStory } from "@/lib/stories";
 import { MAX_PHOTOS, photoFromSrc } from "@/lib/types";
 
@@ -179,4 +184,62 @@ export async function importProfiles(_prev: ImportResult | null, formData: FormD
     redirect(`/desk/${imported[0].id}`);
   }
   return { imported };
+}
+
+export type ManagerAdminState =
+  | FormState
+  | {
+      created?: { username: string; temporaryPassword: string; propertyName: string };
+      reset?: { username: string; temporaryPassword: string; recoveryCodes: string[] };
+    }
+  | null;
+
+export async function createSpaManager(_prev: ManagerAdminState, formData: FormData): Promise<ManagerAdminState> {
+  await requireOwner();
+  const username = String(formData.get("username") ?? "");
+  const displayName = String(formData.get("displayName") ?? "");
+  const propertyName = String(formData.get("propertyName") ?? "");
+  const email = String(formData.get("email") ?? "");
+  const temporaryPassword = String(formData.get("temporaryPassword") ?? "");
+  try {
+    const created = await createManagerAccount({
+      username,
+      displayName,
+      propertyName,
+      email: email || undefined,
+      temporaryPassword,
+    });
+    revalidatePath("/desk/managers");
+    return {
+      created: {
+        username: created.username,
+        temporaryPassword: created.temporaryPassword,
+        propertyName,
+      },
+    };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not create that manager." };
+  }
+}
+
+export async function toggleSpaManagerDisabled(formData: FormData): Promise<void> {
+  await requireOwner();
+  const id = String(formData.get("id") ?? "");
+  const disabled = String(formData.get("disabled") ?? "") === "1";
+  await setManagerDisabled(id, disabled);
+  revalidatePath("/desk/managers");
+}
+
+export async function ownerResetSpaManager(_prev: ManagerAdminState, formData: FormData): Promise<ManagerAdminState> {
+  await requireOwner();
+  const id = String(formData.get("id") ?? "");
+  const username = String(formData.get("username") ?? "");
+  const temporaryPassword = String(formData.get("temporaryPassword") ?? "");
+  try {
+    const recoveryCodes = await ownerResetManagerPassword(id, temporaryPassword);
+    revalidatePath("/desk/managers");
+    return { reset: { username, temporaryPassword, recoveryCodes } };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not reset that manager." };
+  }
 }

@@ -33,6 +33,13 @@ export default async function HomePage() {
             : "Choose a password for this workspace — only you will use it. Then import Word profiles and build the wall cards."}
         </p>
         <div className="mt-8 max-w-md">{configured ? <OwnerLoginForm /> : <SetupOwnerForm />}</div>
+        <p className="mt-6 max-w-md text-sm text-[#5e6b64]">
+          Spa manager?{" "}
+          <a href="/portal/login" className="text-[#1e4038] underline-offset-4 hover:underline">
+            Sign in to the manager portal
+          </a>
+          .
+        </p>
       </section>
       <section className="mx-auto w-full min-w-0">
         <p className="mb-2 text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">Sample wall card</p>

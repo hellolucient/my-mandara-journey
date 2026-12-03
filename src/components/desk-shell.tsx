@@ -18,6 +18,9 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
             <Link href="/desk" className="rounded-full px-3 py-2 hover:bg-[#e7efe6]">
               All cards
             </Link>
+            <Link href="/desk/managers" className="rounded-full px-3 py-2 hover:bg-[#e7efe6]">
+              Managers
+            </Link>
             <Link href="/desk/import" className="rounded-full px-3 py-2 hover:bg-[#e7efe6]">
               Import
             </Link>

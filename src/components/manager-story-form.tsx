@@ -106,8 +106,22 @@ function SaveButton() {
   );
 }
 
-export function ManagerStoryForm({ initial }: { initial: Draft }) {
-  const [state, action] = useActionState(saveManagerStory, null as FormState);
+type ManagerStoryFormProps = {
+  initial: Draft;
+  saveAction?: (prev: FormState, formData: FormData) => Promise<FormState>;
+  lockProperty?: boolean;
+  backHref?: string;
+  cardPathPrefix?: string;
+};
+
+export function ManagerStoryForm({
+  initial,
+  saveAction = saveManagerStory,
+  lockProperty = false,
+  backHref = "/desk",
+  cardPathPrefix = "/desk/manager",
+}: ManagerStoryFormProps) {
+  const [state, action] = useActionState(saveAction, null as FormState);
   const [name, setName] = useState(initial.name);
   const [role, setRole] = useState(initial.role || "Therapist");
   const [propertyName, setPropertyName] = useState(initial.propertyName);
@@ -291,27 +305,36 @@ export function ManagerStoryForm({ initial }: { initial: Draft }) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="propertyName">Resort</Label>
-              <select
-                id="propertyName"
-                name="propertyName"
-                value={propertyName}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setPropertyName(value);
-                  const resort = resortByName(value);
-                  if (!resort) return;
-                  setPlaceId(resort.placeId);
-                  setLocationLabel(resort.location);
-                }}
-                className="h-11 w-full rounded-lg border border-[#ddcfba] bg-[#f7f3ea] px-3 text-sm"
-              >
-                {!propertyName ? <option value="">Choose a resort</option> : null}
-                {RESORTS.map((resort) => (
-                  <option key={resort.name} value={resort.name}>
-                    {resort.name}
-                  </option>
-                ))}
-              </select>
+              {lockProperty ? (
+                <>
+                  <input type="hidden" name="propertyName" value={propertyName} />
+                  <p className="rounded-lg border border-[#ddcfba] bg-[#ede8dc] px-3 py-2.5 text-sm text-[#3d4f48]">
+                    {propertyName || "Your spa"}
+                  </p>
+                </>
+              ) : (
+                <select
+                  id="propertyName"
+                  name="propertyName"
+                  value={propertyName}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setPropertyName(value);
+                    const resort = resortByName(value);
+                    if (!resort) return;
+                    setPlaceId(resort.placeId);
+                    setLocationLabel(resort.location);
+                  }}
+                  className="h-11 w-full rounded-lg border border-[#ddcfba] bg-[#f7f3ea] px-3 text-sm"
+                >
+                  {!propertyName ? <option value="">Choose a resort</option> : null}
+                  {RESORTS.map((resort) => (
+                    <option key={resort.name} value={resort.name}>
+                      {resort.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="locationLabel">Place name on the card</Label>
@@ -428,7 +451,7 @@ export function ManagerStoryForm({ initial }: { initial: Draft }) {
 
         <div className="flex flex-wrap items-center gap-3">
           <SaveButton />
-          <Link href="/desk" className="text-sm text-[#1e4038] underline-offset-4 hover:underline">
+          <Link href={backHref} className="text-sm text-[#1e4038] underline-offset-4 hover:underline">
             Back to list
           </Link>
         </div>
@@ -438,7 +461,10 @@ export function ManagerStoryForm({ initial }: { initial: Draft }) {
         <div className="flex flex-wrap items-center gap-2">
           <ManagerCardStatusBadge story={preview} />
           {initial.id ? (
-            <Link href={`/desk/manager/${initial.id}/card`} className="text-sm text-[#1e4038] underline-offset-4 hover:underline">
+            <Link
+              href={`${cardPathPrefix}/${initial.id}/card`}
+              className="text-sm text-[#1e4038] underline-offset-4 hover:underline"
+            >
               Open full card
             </Link>
           ) : null}

@@ -170,9 +170,21 @@ export async function listStories(): Promise<Story[]> {
 
 export async function getStory(id: string): Promise<Story | null> {
   const ownerId = await ownerStoryManagerId();
+  return getStoryForManager(id, ownerId);
+}
+
+export async function listStoriesForManager(managerId: string): Promise<Story[]> {
+  const rows = await sql<StoryRow>(
+    `select ${STORY_COLUMNS} from stories where manager_id = $1 order by updated_at desc`,
+    [managerId],
+  );
+  return rows.map(toStory);
+}
+
+export async function getStoryForManager(id: string, managerId: string): Promise<Story | null> {
   const rows = await sql<StoryRow>(
     `select ${STORY_COLUMNS} from stories where id = $1 and manager_id = $2`,
-    [id, ownerId],
+    [id, managerId],
   );
   return rows[0] ? toStory(rows[0]) : null;
 }
