@@ -5,6 +5,7 @@ import { useCardContentFit } from "@/hooks/use-card-content-fit";
 import { mergeNarrativeEdit, prepareNarrativeForCard } from "@/lib/narrative-normalize";
 
 const COMFORTABLE_STORY_SLACK_PX = 40;
+const STORY_CAPACITY_SLACK_PX = 16;
 
 export function useStoryNarrativeLimit(
   initial: string,
@@ -23,6 +24,9 @@ export function useStoryNarrativeLimit(
   const boxPacked =
     contentFit.storyOverflow ||
     (contentFit.storySlackPx !== null && contentFit.storySlackPx <= 0);
+  const storyAtCapacity =
+    boxPacked ||
+    (contentFit.storySlackPx !== null && contentFit.storySlackPx <= STORY_CAPACITY_SLACK_PX);
 
   useLayoutEffect(() => {
     if (boxPacked) {
@@ -36,14 +40,14 @@ export function useStoryNarrativeLimit(
       if (slack === null || slack > COMFORTABLE_STORY_SLACK_PX) {
         lastFitting.current = narrative;
       }
-      setCardFull(false);
+      setCardFull(storyAtCapacity);
     }
-  }, [boxPacked, narrative]);
+  }, [boxPacked, narrative, contentFit.storySlackPx, storyAtCapacity]);
 
   const applyRawValue = useCallback(
     (raw: string, caret?: number) => {
       const next = prepareNarrativeForCard(raw, maxChars);
-      if (cardFull && next.length > lastFitting.current.length) {
+      if (storyAtCapacity && next.length > lastFitting.current.length) {
         return;
       }
       if (caret !== undefined) {
@@ -51,19 +55,19 @@ export function useStoryNarrativeLimit(
       }
       setNarrative(next);
     },
-    [cardFull, maxChars],
+    [maxChars, storyAtCapacity],
   );
 
   const mergeFromEditor = useCallback(
     (insert: string, selectionStart: number, selectionEnd: number) => {
       const { text, caret } = mergeNarrativeEdit(narrative, insert, selectionStart, selectionEnd, maxChars);
-      if (cardFull && text.length > lastFitting.current.length) {
+      if (storyAtCapacity && text.length > lastFitting.current.length) {
         return;
       }
       caretAfterRevert.current = caret;
       setNarrative(text);
     },
-    [cardFull, maxChars, narrative],
+    [maxChars, narrative, storyAtCapacity],
   );
 
   const consumeCaret = useCallback(() => {
