@@ -4,6 +4,8 @@ import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "
 import { useCardContentFit } from "@/hooks/use-card-content-fit";
 import { mergeNarrativeEdit, prepareNarrativeForCard } from "@/lib/narrative-normalize";
 
+const COMFORTABLE_STORY_SLACK_PX = 40;
+
 export function useStoryNarrativeLimit(
   initial: string,
   maxChars: number,
@@ -27,18 +29,13 @@ export function useStoryNarrativeLimit(
       if (narrative !== lastFitting.current) {
         setNarrative(lastFitting.current);
         caretAfterRevert.current = lastFitting.current.length;
-      } else {
-        const blocks = narrative.split(/\n\n/).filter((b) => b.length > 0);
-        const trimmed = blocks.length > 1 ? blocks.slice(0, -1).join("\n\n") : "";
-        if (trimmed.length > 0 && trimmed.length < narrative.length) {
-          lastFitting.current = trimmed;
-          setNarrative(trimmed);
-          caretAfterRevert.current = trimmed.length;
-        }
       }
       setCardFull(true);
     } else {
-      lastFitting.current = narrative;
+      const slack = contentFit.storySlackPx;
+      if (slack === null || slack > COMFORTABLE_STORY_SLACK_PX) {
+        lastFitting.current = narrative;
+      }
       setCardFull(false);
     }
   }, [boxPacked, narrative]);
