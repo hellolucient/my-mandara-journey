@@ -11,9 +11,7 @@ const { paragraphsFromNarrative } = require("../dist-measure/card-narrative.cjs"
 
 const base = process.env.CARD_CAPTURE_BASE ?? "http://127.0.0.1:3001";
 
-const WORST_UNIT =
-  "Internationalization characteristically disproportionate responsibilities notwithstanding, " +
-  "institutionalization and professionalization simultaneously strengthened every recommendation. ";
+const WORST_UNIT = `${"x".repeat(72)} `;
 
 const FIXTURE_UNIT =
   "She began with Mandara in Bali, grew with the team in Malé, and supported her family at home. ";
@@ -43,7 +41,8 @@ async function fitsOnPage(page, paragraphs) {
 }
 
 async function measureLayout(page, layout) {
-  await page.goto(`${base}/card-layout-preview/measure-limit?layout=${layout}`, {
+  const manager = layout === "B" ? "&manager=1" : "";
+  await page.goto(`${base}/card-layout-preview/measure-limit?layout=${layout}${manager}`, {
     waitUntil: "networkidle",
     timeout: 120_000,
   });

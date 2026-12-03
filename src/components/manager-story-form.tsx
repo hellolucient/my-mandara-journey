@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { saveManagerStory, type FormState } from "@/lib/actions";
@@ -9,13 +9,11 @@ import {
   MANAGER_MAX_PHOTOS,
   MANAGER_NAME_CHAR_LIMIT,
   MANAGER_QUOTE_CHAR_LIMIT,
-  MANAGER_STORY_CHAR_LIMIT,
 } from "@/lib/manager-card-limits";
 import { managerGoalDetail } from "@/lib/manager-goal";
 import {
   MANAGER_FIELD_LABELS,
   managerMissingRequiredFields,
-  managerStoryFormComplete,
   type ManagerRequiredField,
 } from "@/lib/manager-story-validate";
 import { RESORTS, resortByName } from "@/lib/resorts";
@@ -24,6 +22,8 @@ import { CardFront } from "@/components/story-card";
 import { CardDownloadActions } from "@/components/card-download-actions";
 import { ManagerCardStatusBadge } from "@/components/manager-card-status-badge";
 import { SheetScaler } from "@/components/sheet-scaler";
+import { useCardContentFit } from "@/hooks/use-card-content-fit";
+import { STORY_CARD_CHAR_LIMIT_B, STORY_CARD_EDITOR_MAX_CHARS } from "@/lib/card-constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -153,7 +153,12 @@ export function ManagerStoryForm({
     [goalDetail, name, narrative, photos, quote, sinceLabel],
   );
 
-  const complete = missing.length === 0;
+  const fieldsComplete = missing.length === 0;
+  const previewCardRef = useRef<HTMLDivElement>(null);
+  const fitVersion = `${narrative.length}|${quote}|${goalDetail}|${photos.map((p) => `${p.src?.length}:${p.zoom}`).join(",")}`;
+  const contentFit = useCardContentFit(previewCardRef, fitVersion);
+  const fitsCard = contentFit.fits;
+  const complete = fieldsComplete && fitsCard;
 
   const preview = useMemo<Story>(
     () => ({
@@ -400,15 +405,30 @@ export function ManagerStoryForm({
           <Textarea
             name="narrative"
             value={narrative}
-            onChange={(e) => setNarrative(e.target.value.slice(0, MANAGER_STORY_CHAR_LIMIT))}
-            maxLength={MANAGER_STORY_CHAR_LIMIT}
+            onChange={(e) => setNarrative(e.target.value.slice(0, STORY_CARD_EDITOR_MAX_CHARS))}
+            maxLength={STORY_CARD_EDITOR_MAX_CHARS}
             rows={12}
-            className={`min-h-48 bg-[#f7f3ea] text-base leading-relaxed ${fieldHighlight(missing, "narrative")}`}
+            className={`min-h-48 bg-[#f7f3ea] text-base leading-relaxed [overflow-wrap:anywhere] ${fieldHighlight(missing, "narrative")}`}
           />
-          <p className="text-xs text-[#7a6d5e]">
-            {narrative.length}/{MANAGER_STORY_CHAR_LIMIT.toLocaleString("en-US")}
+          <p className={`text-xs ${contentFit.storyOverflow ? "font-medium text-[#b33a12]" : "text-[#7a6d5e]"}`}>
+            {narrative.length.toLocaleString("en-US")} characters
+            {contentFit.storyOverflow ? (
+              <span className="ml-2">— too long for the card (safe guide ≈ {STORY_CARD_CHAR_LIMIT_B.toLocaleString("en-US")})</span>
+            ) : (
+              <span className="ml-2 text-[#7a6d5e]">· fits the preview</span>
+            )}
             <ReqLabel missing={missing} field="narrative" className="ml-2" />
           </p>
+          {contentFit.storyOverflow ? (
+            <p className="text-sm text-[#b33a12]" role="status">
+              This story runs past the bottom of the card. Shorten it before you mark the card complete or export.
+            </p>
+          ) : null}
+          {contentFit.quoteOverflow ? (
+            <p className="text-sm text-[#b33a12]" role="status">
+              The quote does not fit in the identity block. Shorten the quote or goal line.
+            </p>
+          ) : null}
         </section>
 
         <section className="space-y-3">
@@ -470,7 +490,9 @@ export function ManagerStoryForm({
           ) : null}
         </div>
         <SheetScaler>
-          <CardFront story={preview} showReviewNotes={false} managerCard />
+          <div ref={previewCardRef}>
+            <CardFront story={preview} showReviewNotes={false} managerCard />
+          </div>
         </SheetScaler>
         {initial.id ? (
           <div id={`card-export-${initial.id}`} className="sr-only" aria-hidden>
@@ -481,14 +503,12 @@ export function ManagerStoryForm({
           <CardDownloadActions
             storyId={initial.id}
             fileName={name || "mandara-card"}
-            exportEnabled={managerStoryFormComplete({
-              name,
-              sinceLabel,
-              quote,
-              goalDetail,
-              narrative,
-              photos,
-            })}
+            exportEnabled={complete}
+            exportBlockedHint={
+              !fitsCard
+                ? "Story or quote is too long for the card — shorten it before exporting."
+                : "Fill every required field before exporting."
+            }
           />
         ) : null}
       </aside>

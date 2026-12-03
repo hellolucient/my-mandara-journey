@@ -11,7 +11,8 @@ export function CardStoryBox({
   narrative: string;
   heightMm: number;
   bottomInsetMm: number;
-  charLimit: number;
+  /** When omitted, story renders in full (fit is enforced in the editor, not by trimming). */
+  charLimit?: number;
   layout?: WallCardLayout;
 }) {
   const paragraphs = paragraphsFromNarrative(narrative, charLimit);
@@ -28,7 +29,7 @@ export function CardStoryBox({
     >
       <div className="card-story-box__scroll">
         <div
-          className="font-serif space-y-1.5 text-left text-[13px] leading-[1.38] break-words text-[#243833]"
+          className="font-serif space-y-1.5 text-left text-[13px] leading-[1.38] break-words text-[#243833] [overflow-wrap:anywhere]"
           data-card-narrative
         >
           {paragraphs.length === 0 ? null : paragraphs.map((paragraph, index) => (

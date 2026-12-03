@@ -4,6 +4,8 @@ import {
   A_MEASURE_BAND_FOR_LIMIT,
 } from "@/lib/card-layout-a";
 import {
+  B_IDENTITY_BLOCK_MM,
+  B_IDENTITY_BLOCK_MM_MANAGER_GOAL,
   B_STORY_BOTTOM_INSET_MM,
   bStoryBoxHeightMm,
 } from "@/lib/card-layout-b";
@@ -16,11 +18,13 @@ export const metadata = {
 export default async function MeasureLimitPage({
   searchParams,
 }: {
-  searchParams: Promise<{ layout?: string }>;
+  searchParams: Promise<{ layout?: string; manager?: string }>;
 }) {
   const sp = await searchParams;
   const layoutB = sp.layout?.toUpperCase() === "B";
-  const heightMm = layoutB ? bStoryBoxHeightMm() : aStoryBoxHeightMm(A_MEASURE_BAND_FOR_LIMIT);
+  const managerGoal = sp.manager === "1" || sp.manager?.toLowerCase() === "goal";
+  const identityMm = layoutB && managerGoal ? B_IDENTITY_BLOCK_MM_MANAGER_GOAL : B_IDENTITY_BLOCK_MM;
+  const heightMm = layoutB ? bStoryBoxHeightMm(0, identityMm) : aStoryBoxHeightMm(A_MEASURE_BAND_FOR_LIMIT);
   const bottomMm = layoutB ? B_STORY_BOTTOM_INSET_MM : A_STORY_BOTTOM_INSET_MM;
 
   return (
@@ -37,7 +41,7 @@ export default async function MeasureLimitPage({
         <div data-measure-story-scroll className="card-story-box__scroll">
           <div
             data-measure-story-inner
-            className="font-serif space-y-1.5 text-left text-[13px] leading-[1.38] text-[#243833]"
+            className="card-story-box font-serif space-y-1.5 text-left text-[13px] leading-[1.38] break-words text-[#243833] [overflow-wrap:anywhere]"
           />
         </div>
       </div>

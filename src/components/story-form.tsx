@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { deleteStory, saveStory, type FormState } from "@/lib/actions";
@@ -9,7 +9,8 @@ import { PLACES, placeById } from "@/lib/places";
 import { RESORTS, resortByName } from "@/lib/resorts";
 import { PhotoEditor } from "@/components/framed-photo";
 import { CardFront } from "@/components/story-card";
-import { STORY_CARD_CHAR_LIMIT_B } from "@/lib/card-constants";
+import { STORY_CARD_CHAR_LIMIT_B, STORY_CARD_EDITOR_MAX_CHARS } from "@/lib/card-constants";
+import { useCardContentFit } from "@/hooks/use-card-content-fit";
 import { SheetScaler } from "@/components/sheet-scaler";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -122,6 +123,7 @@ export function StoryForm({
   );
   const [photoError, setPhotoError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const previewCardRef = useRef<HTMLDivElement>(null);
 
   const preview = useMemo<Story>(
     () => ({
@@ -160,6 +162,8 @@ export function StoryForm({
       sinceLabel,
     ],
   );
+
+  const contentFit = useCardContentFit(previewCardRef, `${narrative.length}|${quote}|${photos.length}`);
 
   function updateEvent(id: string, patch: Partial<StoryEvent>) {
     setEvents((current) => current.map((event) => (event.id === id ? { ...event, ...patch } : event)));
@@ -518,19 +522,29 @@ export function StoryForm({
             name="narrative"
             value={narrative}
             onChange={(event) => {
-              setNarrative(event.target.value);
+              setNarrative(event.target.value.slice(0, STORY_CARD_EDITOR_MAX_CHARS));
               setNarrativeIsDraft(false);
             }}
+            maxLength={STORY_CARD_EDITOR_MAX_CHARS}
             rows={10}
-            className="min-h-40 bg-[#f7f3ea] text-base"
+            className="min-h-40 bg-[#f7f3ea] text-base [overflow-wrap:anywhere]"
           />
-          <p className="text-xs text-[#7a6d5e]">
-            {narrative.length.toLocaleString("en-US")} characters · wall card limit is{" "}
-            {STORY_CARD_CHAR_LIMIT_B.toLocaleString("en-US")} characters (layout B, fixed story box)
+          <p className={`text-xs ${contentFit.storyOverflow ? "font-medium text-[#b33a12]" : "text-[#7a6d5e]"}`}>
+            {narrative.length.toLocaleString("en-US")} characters
+            {contentFit.storyOverflow ? (
+              <span className="ml-2">— too long for the card (safe guide ≈ {STORY_CARD_CHAR_LIMIT_B.toLocaleString("en-US")})</span>
+            ) : (
+              <span className="ml-2">· fits the preview</span>
+            )}
             {narrativeIsDraft ? (
               <span className="ml-2 font-medium text-[#8a623c]">· Draft from timeline — edit before printing</span>
             ) : null}
           </p>
+          {contentFit.storyOverflow ? (
+            <p className="text-sm text-[#b33a12]" role="status">
+              This story runs past the bottom of the card. Shorten it before printing or exporting.
+            </p>
+          ) : null}
         </section>
 
         {state?.error ? (
@@ -552,7 +566,9 @@ export function StoryForm({
       <aside className="no-print min-w-0 space-y-4 xl:sticky xl:top-6">
         <p className="text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">Wall card, as you type</p>
         <SheetScaler>
-          <CardFront story={preview} showReviewNotes={showReviewNotes} />
+          <div ref={previewCardRef}>
+            <CardFront story={preview} showReviewNotes={showReviewNotes} />
+          </div>
         </SheetScaler>
         {initial.id ? (
           <div className="rounded-2xl border border-[#e4d8c8] p-4">

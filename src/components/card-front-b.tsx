@@ -1,5 +1,6 @@
 "use client";
 
+import { CardCroppedPhoto } from "@/components/card-cropped-photo";
 import { CardStoryBox } from "@/components/card-story-box";
 import { Mark } from "@/components/mark";
 import { MANDARA_CLOUD_ASPECT, MANDARA_CLOUD_IMAGE, STORY_CARD_CHAR_LIMIT_B, CARD_QUOTE_PLACEHOLDER } from "@/lib/card-constants";
@@ -11,6 +12,7 @@ import {
   B_SHEET_BODY_MM,
   B_MAX_PHOTOS,
   B_PHOTO_MAX_MM,
+  B_PHOTO_MAX_WIDTH_MM,
   B_REVIEW_ROW_MM,
   B_LEFT_COL_INSET_MM,
   B_STORY_BOTTOM_INSET_MM,
@@ -32,18 +34,7 @@ const managerQuoteMinHeight = "calc(2 * 1.38 * 18px)";
 
 function PhotoFrame({ photo }: { photo: StoryPhoto }) {
   return (
-    <div className="w-full max-w-full shrink-0 overflow-hidden rounded-[10px] border border-[#c4b59a] bg-[#f7f3ea]/50 p-px shadow-[0_1px_3px_rgba(30,64,56,0.1)]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={photo.src}
-        alt=""
-        draggable={false}
-        loading="eager"
-        decoding="async"
-        className="mx-auto block h-auto w-full max-w-full object-contain"
-        style={{ maxHeight: `${B_PHOTO_MAX_MM}mm` }}
-      />
-    </div>
+    <CardCroppedPhoto photo={photo} maxHeightMm={B_PHOTO_MAX_MM} maxWidthMm={B_PHOTO_MAX_WIDTH_MM} />
   );
 }
 
@@ -238,6 +229,7 @@ export function CardFrontB({
             </p>
             {quote ? (
               <p
+                data-card-quote
                 className={`m-0 px-0.5 font-serif text-[18px] font-semibold leading-[1.38] text-[#1e4038] italic ${
                   showManagerShell
                     ? "line-clamp-2 min-h-0 break-words text-pretty"
@@ -266,7 +258,6 @@ export function CardFrontB({
             narrative={narrative}
             heightMm={storyMm}
             bottomInsetMm={B_STORY_BOTTOM_INSET_MM}
-            charLimit={STORY_CARD_CHAR_LIMIT_B}
             layout="B"
           />
         </div>
