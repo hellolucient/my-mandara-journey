@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { deleteStory, saveStory, type FormState } from "@/lib/actions";
@@ -9,12 +9,14 @@ import { PLACES, placeById } from "@/lib/places";
 import { RESORTS, resortByName } from "@/lib/resorts";
 import { PhotoEditor } from "@/components/framed-photo";
 import { CardFront } from "@/components/story-card";
-import { STORY_CARD_CHAR_LIMIT_B } from "@/lib/card-constants";
+import { FieldCharCounter } from "@/components/field-char-counter";
+import { LimitedTextarea } from "@/components/limited-textarea";
+import { storyCharLimitForLayout, getWallCardLayout } from "@/lib/card-layout";
 import { SheetScaler } from "@/components/sheet-scaler";
+import { clipToCharLimit } from "@/lib/field-char-limit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   KIND_LABEL,
   MAX_PHOTO_DATA_URL,
@@ -114,7 +116,8 @@ export function StoryForm({
   const [sinceLabel, setSinceLabel] = useState(parsedSince);
   const [pronoun, setPronoun] = useState<Pronoun>(initial.pronoun);
   const [quote, setQuote] = useState(initial.quote);
-  const [narrative, setNarrative] = useState(initial.narrative);
+  const storyCharLimit = storyCharLimitForLayout(getWallCardLayout());
+  const [narrative, setNarrative] = useState(() => clipToCharLimit(initial.narrative, storyCharLimit));
   const [narrativeIsDraft, setNarrativeIsDraft] = useState(Boolean(initial.narrativeIsDraft));
   const [photos, setPhotos] = useState(initial.photos);
   const [events, setEvents] = useState<StoryEvent[]>(
@@ -122,6 +125,7 @@ export function StoryForm({
   );
   const [photoError, setPhotoError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const previewCardRef = useRef<HTMLDivElement>(null);
 
   const preview = useMemo<Story>(
     () => ({
@@ -302,16 +306,16 @@ export function StoryForm({
             <h2 className="font-display text-3xl text-[#1a3f36]">The quote</h2>
             <p className="mt-1 text-sm text-[#5e6b64]">A short line, in their own voice. Two lines fit on the wall card.</p>
           </div>
-          <Textarea
+          <LimitedTextarea
             name="quote"
             value={quote}
-            onChange={(event) => setQuote(event.target.value)}
-            maxLength={400}
+            maxChars={400}
+            onValueChange={setQuote}
             rows={4}
             placeholder="I believe this journey…"
             className="min-h-28 bg-[#f7f3ea] text-base"
           />
-          <p className="text-xs text-[#7a6d5e]">{quote.length}/400</p>
+          <FieldCharCounter length={quote.length} max={400} />
         </section>
 
         <section className="space-y-3">
@@ -514,23 +518,21 @@ export function StoryForm({
               Draft from the timeline
             </Button>
           </div>
-          <Textarea
+          <LimitedTextarea
             name="narrative"
             value={narrative}
-            onChange={(event) => {
-              setNarrative(event.target.value);
+            maxChars={storyCharLimit}
+            onValueChange={(value) => {
+              setNarrative(value);
               setNarrativeIsDraft(false);
             }}
             rows={10}
-            className="min-h-40 bg-[#f7f3ea] text-base"
+            className="min-h-40 bg-[#f7f3ea] text-base [overflow-wrap:anywhere]"
           />
-          <p className="text-xs text-[#7a6d5e]">
-            {narrative.length.toLocaleString("en-US")} characters · wall card limit is{" "}
-            {STORY_CARD_CHAR_LIMIT_B.toLocaleString("en-US")} characters (layout B, fixed story box)
-            {narrativeIsDraft ? (
-              <span className="ml-2 font-medium text-[#8a623c]">· Draft from timeline — edit before printing</span>
-            ) : null}
-          </p>
+          <FieldCharCounter length={narrative.length} max={storyCharLimit} />
+          {narrativeIsDraft ? (
+            <p className="text-xs font-medium text-[#8a623c]">Draft from timeline — edit before printing</p>
+          ) : null}
         </section>
 
         {state?.error ? (
@@ -552,7 +554,9 @@ export function StoryForm({
       <aside className="no-print min-w-0 space-y-4 xl:sticky xl:top-6">
         <p className="text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">Wall card, as you type</p>
         <SheetScaler>
-          <CardFront story={preview} showReviewNotes={showReviewNotes} />
+          <div ref={previewCardRef}>
+            <CardFront story={preview} showReviewNotes={showReviewNotes} />
+          </div>
         </SheetScaler>
         {initial.id ? (
           <div className="rounded-2xl border border-[#e4d8c8] p-4">

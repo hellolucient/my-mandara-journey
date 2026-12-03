@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { saveManagerStory, type FormState } from "@/lib/actions";
@@ -15,7 +15,6 @@ import { managerGoalDetail } from "@/lib/manager-goal";
 import {
   MANAGER_FIELD_LABELS,
   managerMissingRequiredFields,
-  managerStoryFormComplete,
   type ManagerRequiredField,
 } from "@/lib/manager-story-validate";
 import { RESORTS, resortByName } from "@/lib/resorts";
@@ -23,11 +22,15 @@ import { PhotoEditor } from "@/components/framed-photo";
 import { CardFront } from "@/components/story-card";
 import { CardDownloadActions } from "@/components/card-download-actions";
 import { ManagerCardStatusBadge } from "@/components/manager-card-status-badge";
+import { FieldCharCounter } from "@/components/field-char-counter";
+import { LimitedInput } from "@/components/limited-input";
+import { LimitedTextarea } from "@/components/limited-textarea";
+import { StoryNarrativeField } from "@/components/story-narrative-field";
 import { SheetScaler } from "@/components/sheet-scaler";
+import { useStoryNarrativeLimit } from "@/hooks/use-story-narrative-limit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   MAX_PHOTO_DATA_URL,
   PHOTO_MAX_EDGE,
@@ -131,14 +134,25 @@ export function ManagerStoryForm({
   const [pronoun, setPronoun] = useState<Pronoun>(initial.pronoun);
   const [quote, setQuote] = useState(initial.quote);
   const [goalDetail, setGoalDetail] = useState(managerGoalDetail(initial.events));
-  const [narrative, setNarrative] = useState(initial.narrative);
   const [photos, setPhotos] = useState(initial.photos);
   const [photoError, setPhotoError] = useState("");
+  const previewCardRef = useRef<HTMLDivElement>(null);
 
   const goalEventId =
     initial.events.find((e) => e.kind === "achievement")?.id ??
     initial.events.find((e) => e.detail.trim())?.id ??
     "";
+
+  const measureSalt = `${quote}|${goalDetail}|${photos.map((p) => p.src.slice(0, 12)).join(",")}|${name}`;
+  const {
+    narrative,
+    applyRawValue,
+    mergeFromEditor,
+    cardFull,
+    boxPacked,
+    storyFitSlackPx,
+    consumeCaret,
+  } = useStoryNarrativeLimit(initial.narrative, MANAGER_STORY_CHAR_LIMIT, previewCardRef, measureSalt);
 
   const missing = useMemo(
     () =>
@@ -153,7 +167,8 @@ export function ManagerStoryForm({
     [goalDetail, name, narrative, photos, quote, sinceLabel],
   );
 
-  const complete = missing.length === 0;
+  const fieldsComplete = missing.length === 0;
+  const complete = fieldsComplete;
 
   const preview = useMemo<Story>(
     () => ({
@@ -261,17 +276,15 @@ export function ManagerStoryForm({
               <Label htmlFor="name">
                 Name <ReqLabel missing={missing} field="name" />
               </Label>
-              <Input
+              <LimitedInput
                 id="name"
                 name="name"
                 value={name}
-                maxLength={MANAGER_NAME_CHAR_LIMIT}
-                onChange={(e) => setName(e.target.value)}
+                maxChars={MANAGER_NAME_CHAR_LIMIT}
+                onValueChange={setName}
                 className={`h-11 bg-[#f7f3ea] ${fieldHighlight(missing, "name")}`}
               />
-              <p className="text-xs text-[#7a6d5e]">
-                {name.length}/{MANAGER_NAME_CHAR_LIMIT}
-              </p>
+              <FieldCharCounter length={name.length} max={MANAGER_NAME_CHAR_LIMIT} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="role">Role</Label>
@@ -365,50 +378,50 @@ export function ManagerStoryForm({
 
         <section className="space-y-3">
           <MotionHeader title="Quote" hint="Two lines on the card." />
-          <Textarea
+          <LimitedTextarea
             name="quote"
             value={quote}
-            onChange={(e) => setQuote(e.target.value.slice(0, MANAGER_QUOTE_CHAR_LIMIT))}
-            maxLength={MANAGER_QUOTE_CHAR_LIMIT}
+            maxChars={MANAGER_QUOTE_CHAR_LIMIT}
+            onValueChange={setQuote}
             rows={3}
             className={`min-h-24 bg-[#f7f3ea] text-base ${fieldHighlight(missing, "quote")}`}
           />
-          <p className="text-xs text-[#7a6d5e]">
-            {quote.length}/{MANAGER_QUOTE_CHAR_LIMIT}
-            <ReqLabel missing={missing} field="quote" className="ml-2" />
-          </p>
+          <FieldCharCounter length={quote.length} max={MANAGER_QUOTE_CHAR_LIMIT} />
+          <ReqLabel missing={missing} field="quote" className="text-xs" />
         </section>
 
         <section className="space-y-3">
           <MotionHeader title="Goal / achievement" hint="One line under the quote." />
-          <Textarea
+          <LimitedTextarea
             name="goalDetail"
             value={goalDetail}
-            onChange={(e) => setGoalDetail(e.target.value.slice(0, MANAGER_GOAL_CHAR_LIMIT))}
-            maxLength={MANAGER_GOAL_CHAR_LIMIT}
+            maxChars={MANAGER_GOAL_CHAR_LIMIT}
+            onValueChange={setGoalDetail}
             rows={2}
             className={`min-h-20 bg-[#f7f3ea] text-base ${fieldHighlight(missing, "goalDetail")}`}
           />
-          <p className="text-xs text-[#7a6d5e]">
-            {goalDetail.length}/{MANAGER_GOAL_CHAR_LIMIT}
-            <ReqLabel missing={missing} field="goalDetail" className="ml-2" />
-          </p>
+          <FieldCharCounter length={goalDetail.length} max={MANAGER_GOAL_CHAR_LIMIT} />
+          <ReqLabel missing={missing} field="goalDetail" className="text-xs" />
         </section>
 
         <section className="space-y-3">
           <MotionHeader title="Story" hint="Fills the right column on layout B." />
-          <Textarea
+          <StoryNarrativeField
             name="narrative"
-            value={narrative}
-            onChange={(e) => setNarrative(e.target.value.slice(0, MANAGER_STORY_CHAR_LIMIT))}
-            maxLength={MANAGER_STORY_CHAR_LIMIT}
+            narrative={narrative}
+            maxChars={MANAGER_STORY_CHAR_LIMIT}
+            cardFull={cardFull}
+            boxPacked={boxPacked}
+            storyFitSlackPx={storyFitSlackPx}
+            onApplyRaw={applyRawValue}
+            onMerge={mergeFromEditor}
+            consumeCaret={consumeCaret}
+            counterVerify
             rows={12}
-            className={`min-h-48 bg-[#f7f3ea] text-base leading-relaxed ${fieldHighlight(missing, "narrative")}`}
+            data-verify-story-field
+            className={`min-h-48 bg-[#f7f3ea] text-base leading-relaxed [overflow-wrap:anywhere] ${fieldHighlight(missing, "narrative")}`}
           />
-          <p className="text-xs text-[#7a6d5e]">
-            {narrative.length}/{MANAGER_STORY_CHAR_LIMIT.toLocaleString("en-US")}
-            <ReqLabel missing={missing} field="narrative" className="ml-2" />
-          </p>
+          <ReqLabel missing={missing} field="narrative" className="text-xs" />
         </section>
 
         <section className="space-y-3">
@@ -470,7 +483,9 @@ export function ManagerStoryForm({
           ) : null}
         </div>
         <SheetScaler>
-          <CardFront story={preview} showReviewNotes={false} managerCard />
+          <div ref={previewCardRef}>
+            <CardFront story={preview} showReviewNotes={false} managerCard />
+          </div>
         </SheetScaler>
         {initial.id ? (
           <div id={`card-export-${initial.id}`} className="sr-only" aria-hidden>
@@ -481,14 +496,8 @@ export function ManagerStoryForm({
           <CardDownloadActions
             storyId={initial.id}
             fileName={name || "mandara-card"}
-            exportEnabled={managerStoryFormComplete({
-              name,
-              sinceLabel,
-              quote,
-              goalDetail,
-              narrative,
-              photos,
-            })}
+            exportEnabled={complete}
+            exportBlockedHint="Fill every required field before exporting."
           />
         ) : null}
       </aside>

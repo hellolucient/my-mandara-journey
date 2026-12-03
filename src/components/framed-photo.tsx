@@ -1,26 +1,23 @@
 "use client";
 
 import { useRef } from "react";
+import { CardCroppedPhoto } from "@/components/card-cropped-photo";
+import { B_PHOTO_MAX_MM, B_PHOTO_MAX_WIDTH_MM } from "@/lib/card-layout-b";
 import type { StoryPhoto } from "@/lib/types";
 
+/** Screen-space caps that match layout B photo column at ~1:1 sheet scale. */
+const EDITOR_PHOTO_MAX_PX = { w: 168, h: 132 };
+
 export function FramedPhoto({ photo, className = "" }: { photo: StoryPhoto; className?: string }) {
-  const zoom = Math.min(3, Math.max(1, photo.zoom || 1));
   return (
-    <div className={`relative overflow-hidden ${className}`}>
-      {/* The frame is the crop. Position and zoom choose which part of the file shows. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={photo.src}
-        alt=""
-        draggable={false}
-        className="absolute inset-0 h-full w-full max-w-none object-cover"
-        style={{
-          objectPosition: `${photo.x}% ${photo.y}%`,
-          transform: `scale(${zoom})`,
-          transformOrigin: `${photo.x}% ${photo.y}%`,
-        }}
-      />
-    </div>
+    <CardCroppedPhoto
+      photo={photo}
+      maxHeightMm={B_PHOTO_MAX_MM}
+      maxWidthMm={B_PHOTO_MAX_WIDTH_MM}
+      maxHeightPx={EDITOR_PHOTO_MAX_PX.h}
+      maxWidthPx={EDITOR_PHOTO_MAX_PX.w}
+      className={className}
+    />
   );
 }
 
@@ -38,7 +35,7 @@ export function PhotoEditor({
   return (
     <div className="space-y-2">
       <div
-        className="relative aspect-[4/3] cursor-grab touch-none overflow-hidden rounded-2xl bg-[#e7efe6] active:cursor-grabbing"
+        className="relative flex min-h-[12rem] cursor-grab touch-none items-center justify-center overflow-hidden rounded-2xl bg-[#e7efe6] active:cursor-grabbing"
         onPointerDown={(event) => {
           drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, ox: photo.x, oy: photo.y };
           try {
@@ -63,10 +60,10 @@ export function PhotoEditor({
           drag.current = null;
         }}
       >
-        <FramedPhoto photo={photo} className="h-full w-full" />
+        <FramedPhoto photo={photo} className="pointer-events-none" />
         <button
           type="button"
-          className="absolute top-2 right-2 rounded-full bg-[#f7f3ea]/90 px-2 py-1 text-xs text-[#1e4038]"
+          className="absolute top-2 right-2 z-10 rounded-full bg-[#f7f3ea]/90 px-2 py-1 text-xs text-[#1e4038]"
           onPointerDown={(event) => event.stopPropagation()}
           onClick={onRemove}
         >
@@ -85,6 +82,7 @@ export function PhotoEditor({
             onChange={(event) => onChange({ ...photo, zoom: Number(event.target.value) })}
             className="w-full accent-[#1e4038]"
           />
+          <span className="w-8 tabular-nums">{photo.zoom.toFixed(2)}×</span>
         </label>
         <button
           type="button"

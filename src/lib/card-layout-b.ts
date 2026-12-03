@@ -16,6 +16,8 @@ export const B_MAX_PHOTOS = 2;
 
 /** Max height for photos in the left column (consistent across cards). */
 export const B_PHOTO_MAX_MM = 34;
+/** Usable width inside the left column (padding + border). */
+export const B_PHOTO_MAX_WIDTH_MM = B_LEFT_COL_MM - 5;
 
 export function bStoryBoxHeightMm(
   reviewRowMm: number = B_REVIEW_ROW_MM,

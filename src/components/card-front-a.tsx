@@ -127,6 +127,7 @@ export function CardFrontA({
         <div className="mt-1.5 min-h-0 overflow-hidden">
           {quote ? (
             <blockquote
+              data-card-quote
               className="font-serif text-[18px] leading-snug font-semibold text-[#1e4038] italic"
               style={quoteClampStyle}
             >
@@ -144,7 +145,6 @@ export function CardFrontA({
         narrative={narrative}
         heightMm={storyMm}
         bottomInsetMm={A_STORY_BOTTOM_INSET_MM}
-        charLimit={STORY_CARD_CHAR_LIMIT_A}
         layout="A"
       />
     </article>

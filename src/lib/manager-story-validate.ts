@@ -1,3 +1,4 @@
+import { prepareNarrativeForCard } from "@/lib/narrative-normalize";
 import {
   MANAGER_GOAL_CHAR_LIMIT,
   MANAGER_MAX_PHOTOS,
@@ -130,7 +131,7 @@ export function clipManagerStoryFieldsForSave(
       sinceLabel,
       quote: clip(raw.quote, MANAGER_QUOTE_CHAR_LIMIT),
       goalDetail: clip(raw.goalDetail, MANAGER_GOAL_CHAR_LIMIT),
-      narrative: narrativeRaw.trim().slice(0, MANAGER_STORY_CHAR_LIMIT),
+      narrative: prepareNarrativeForCard(narrativeRaw, MANAGER_STORY_CHAR_LIMIT),
       photos: withSrc.slice(0, MANAGER_MAX_PHOTOS),
     },
   };

@@ -1,6 +1,6 @@
 import { sql } from "@/lib/db";
 
-export { STORY_CARD_VISIBLE_CHAR_LIMIT } from "@/lib/card-constants";
+export { STORY_CARD_EDITOR_HINT_CHARS as STORY_CARD_VISIBLE_CHAR_LIMIT } from "@/lib/card-constants";
 
 async function configValue(key: string): Promise<string | null> {
   const rows = await sql<{ value: string }>("select value from site_config where key = $1", [key]);

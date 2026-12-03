@@ -1,8 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CardDownloadActions } from "@/components/card-download-actions";
 import { ManagerCardStatusBadge } from "@/components/manager-card-status-badge";
-import { PrintButton } from "@/components/print-button";
+import { PortalCardExportControls } from "@/components/portal-card-export-controls";
 import { StorySheets } from "@/components/story-card";
 import { requireSpaManagerReady } from "@/lib/manager-auth";
 import { isManagerPortalStory, managerCardIsComplete } from "@/lib/manager-story-validate";
@@ -16,8 +14,7 @@ export default async function PortalCardViewPage({ params }: { params: Promise<{
   const story = await getStoryForManager(id, manager.id);
   if (!story || !isManagerPortalStory(story)) notFound();
 
-  const exportEnabled = managerCardIsComplete(story);
-  const blockedHint = "Fill every required field before printing or exporting.";
+  const fieldsComplete = managerCardIsComplete(story);
 
   return (
     <div>
@@ -28,21 +25,12 @@ export default async function PortalCardViewPage({ params }: { params: Promise<{
           </div>
           <h1 className="font-display text-5xl text-[#1a3f36]">{story.name.trim() || "Unnamed card"}</h1>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <PrintButton disabled={!exportEnabled} hint={!exportEnabled ? blockedHint : undefined} />
-          <CardDownloadActions
-            storyId={story.id}
-            fileName={story.name}
-            exportEnabled={exportEnabled}
-            exportBlockedHint={blockedHint}
-          />
-          <Link
-            href={`/portal/cards/${story.id}`}
-            className="inline-flex h-11 items-center rounded-full border border-[#d3c4ae] px-5 text-sm text-[#1e4038]"
-          >
-            Edit
-          </Link>
-        </div>
+        <PortalCardExportControls
+          storyId={story.id}
+          storyName={story.name}
+          fieldsComplete={fieldsComplete}
+          editHref={`/portal/cards/${story.id}`}
+        />
       </div>
       <StorySheets story={story} cardId={story.id} showReviewNotes={false} managerCard />
     </div>

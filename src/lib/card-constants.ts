@@ -10,14 +10,17 @@ export const MANDARA_CLOUD_ASPECT = 841 / 466;
  * Layout B global story limit (right column story).
  * Filled by `node scripts/measure-story-char-limit.mjs`.
  */
-export const STORY_CARD_CHAR_LIMIT_A = 586;
-export const STORY_CARD_CHAR_LIMIT_B = 1131;
+export const STORY_CARD_CHAR_LIMIT_A = 583;
+export const STORY_CARD_CHAR_LIMIT_B = 1024;
 
 /** Default wall layout B; set `WALL_CARD_LAYOUT=A` for layout A. */
 export const STORY_CARD_CHAR_LIMIT = STORY_CARD_CHAR_LIMIT_B;
 
+/** Hint in UI — measured safe fit for layout B (see measure-story-char-limit.mjs). */
 export const STORY_CARD_EDITOR_HINT_CHARS = STORY_CARD_CHAR_LIMIT;
-export const STORY_CARD_VISIBLE_CHAR_LIMIT = STORY_CARD_CHAR_LIMIT;
+
+/** @deprecated Hard stop uses STORY_CARD_CHAR_LIMIT_* only. */
+export const STORY_CARD_EDITOR_MAX_CHARS = STORY_CARD_CHAR_LIMIT_B;
 
 /** @deprecated */
 export const MANDARA_CLOUD_IMAGE_LEFT = MANDARA_CLOUD_IMAGE;
