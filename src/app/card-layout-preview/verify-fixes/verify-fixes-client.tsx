@@ -30,7 +30,6 @@ const TRENT_QUOTE = "Never lose hope, because hope can lead you to your dreams."
 const TRENT_GOAL = "Built my villa — listed on Airbnb.";
 const PROSE_UNIT =
   "I joined Mandara in 2017 as a Spa Therapist, and today I am grateful for every lesson along the way. ";
-const UNBROKEN_RUN = `${"Supercalifragilisticexpialidocious".repeat(4)} `.repeat(8);
 const WORST_WORD_UNIT = `${"x".repeat(72)} `;
 
 function proseNarrative(charCount: number): string {
