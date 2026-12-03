@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { CardCroppedPhoto } from "@/components/card-cropped-photo";
 import { ManagerStoryForm } from "@/components/manager-story-form";
 import { CardFront } from "@/components/story-card";
+import { MANAGER_STORY_CHAR_LIMIT } from "@/lib/manager-card-limits";
 import { managerGoalEvent } from "@/lib/manager-goal";
 import { MANAGER_CARD_FLAG } from "@/lib/manager-story-validate";
 import type { Story, StoryPhoto } from "@/lib/types";
@@ -30,8 +32,6 @@ const TRENT_QUOTE = "Never lose hope, because hope can lead you to your dreams."
 const TRENT_GOAL = "Built my villa — listed on Airbnb.";
 const PROSE_UNIT =
   "I joined Mandara in 2017 as a Spa Therapist, and today I am grateful for every lesson along the way. ";
-const WORST_WORD_UNIT = `${"x".repeat(72)} `;
-
 function proseNarrative(charCount: number): string {
   let prose = "";
   while (prose.length < charCount + PROSE_UNIT.length) prose += PROSE_UNIT;
@@ -97,34 +97,32 @@ function trentPhotos(): StoryPhoto[] {
   return [photoFromPath("/fixtures/hakuraa/putri-1.jpg", 1), photoFromPath("/fixtures/hakuraa/dinda-2.jpg", 1)];
 }
 
-function worstNarrative(charCount: number): string {
-  let text = "";
-  while (text.length < charCount) text += WORST_WORD_UNIT;
-  return text.slice(0, charCount);
+function storyWithProse(id: string, name: string, charCount: number): Story {
+  return {
+    ...zoomStoryBase,
+    id,
+    name,
+    quote: TRENT_QUOTE,
+    narrative: proseNarrative(charCount),
+    photos: trentPhotos(),
+  };
 }
 
-function builtInCase(caseId: string | null, charOverride: number | null): Story | null {
-  if (caseId === "trent-overflow") {
-    const narrative = worstNarrative(charOverride ?? 1178);
-    return {
-      ...zoomStoryBase,
-      id: "trent-overflow",
-      name: "Trent overflow",
-      quote: TRENT_QUOTE,
-      narrative,
-      photos: trentPhotos(),
-    };
+function builtInCase(caseId: string | null): Story | null {
+  if (caseId === "prose-at-limit") {
+    return storyWithProse("prose-at-limit", "Prose at limit", MANAGER_STORY_CHAR_LIMIT);
   }
-  if (caseId === "prose-1024") {
-    const narrative = worstNarrative(1024);
-    return {
-      ...zoomStoryBase,
-      id: "prose-1024",
-      name: "Trent prose limit",
-      quote: TRENT_QUOTE,
-      narrative,
-      photos: trentPhotos(),
-    };
+  if (caseId === "counter-warn") {
+    return storyWithProse("counter-warn", "Counter warn", MANAGER_STORY_CHAR_LIMIT - 50);
+  }
+  if (caseId === "counter-danger") {
+    return storyWithProse("counter-danger", "Counter danger", MANAGER_STORY_CHAR_LIMIT - 25);
+  }
+  if (caseId === "counter-full") {
+    return storyWithProse("counter-full", "Counter full", MANAGER_STORY_CHAR_LIMIT);
+  }
+  if (caseId === "paste-test") {
+    return { ...storyWithProse("paste-test", "Paste test", 0), narrative: "" };
   }
   if (caseId === "trent-frames") {
     return {
@@ -162,11 +160,9 @@ export default function VerifyFixesClient() {
   const mode = useQueryFlag("mode");
   const zoom = useQueryFlag("zoom");
   const caseId = useQueryFlag("case");
-  const charsParam = useQueryFlag("chars");
-  const charOverride = charsParam ? Number.parseInt(charsParam, 10) : null;
   const [injected, setInjected] = useState<Story | null>(null);
 
-  const builtIn = useMemo(() => builtInCase(caseId, charOverride), [caseId, charOverride]);
+  const builtIn = useMemo(() => builtInCase(caseId), [caseId]);
 
   useEffect(() => {
     const active =
@@ -205,6 +201,24 @@ export default function VerifyFixesClient() {
   }, [zoom]);
 
   const cardStory = builtIn ?? injected;
+
+  if (caseId === "frame-shapes") {
+    const shapes = [
+      ["portrait", "/fixtures/hakuraa/putri-1.jpg"],
+      ["landscape", "/fixtures/hakuraa/dinda-2.jpg"],
+      ["square", "/fixtures/hakuraa/square-1.jpg"],
+    ] as const;
+    return (
+      <div className="flex min-h-screen flex-wrap items-start gap-10 bg-[#e8e0d4] p-10" data-verify-frame-shapes>
+        {shapes.map(([label, src]) => (
+          <div key={label} data-frame-shape={label} className="rounded-xl bg-[#faf6ed] p-8">
+            <p className="mb-4 text-xs font-medium uppercase tracking-widest text-[#6d6458]">{label}</p>
+            <CardCroppedPhoto photo={photoFromPath(src)} maxHeightPx={240} maxWidthPx={240} />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (zoomCompare) {
     return (

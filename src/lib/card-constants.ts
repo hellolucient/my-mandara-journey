@@ -19,8 +19,8 @@ export const STORY_CARD_CHAR_LIMIT = STORY_CARD_CHAR_LIMIT_B;
 /** Hint in UI — measured safe fit for layout B (see measure-story-char-limit.mjs). */
 export const STORY_CARD_EDITOR_HINT_CHARS = STORY_CARD_CHAR_LIMIT;
 
-/** Typing cap in editors; fit is enforced by live measurement, not this number alone. */
-export const STORY_CARD_EDITOR_MAX_CHARS = 8000;
+/** @deprecated Hard stop uses STORY_CARD_CHAR_LIMIT_* only. */
+export const STORY_CARD_EDITOR_MAX_CHARS = STORY_CARD_CHAR_LIMIT_B;
 
 /** @deprecated */
 export const MANDARA_CLOUD_IMAGE_LEFT = MANDARA_CLOUD_IMAGE;

@@ -9,6 +9,7 @@ import {
   MANAGER_MAX_PHOTOS,
   MANAGER_NAME_CHAR_LIMIT,
   MANAGER_QUOTE_CHAR_LIMIT,
+  MANAGER_STORY_CHAR_LIMIT,
 } from "@/lib/manager-card-limits";
 import { managerGoalDetail } from "@/lib/manager-goal";
 import {
@@ -21,13 +22,14 @@ import { PhotoEditor } from "@/components/framed-photo";
 import { CardFront } from "@/components/story-card";
 import { CardDownloadActions } from "@/components/card-download-actions";
 import { ManagerCardStatusBadge } from "@/components/manager-card-status-badge";
+import { FieldCharCounter } from "@/components/field-char-counter";
+import { LimitedInput } from "@/components/limited-input";
+import { LimitedTextarea } from "@/components/limited-textarea";
 import { SheetScaler } from "@/components/sheet-scaler";
-import { useCardContentFit } from "@/hooks/use-card-content-fit";
-import { STORY_CARD_CHAR_LIMIT_B, STORY_CARD_EDITOR_MAX_CHARS } from "@/lib/card-constants";
+import { clipToCharLimit } from "@/lib/field-char-limit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   MAX_PHOTO_DATA_URL,
   PHOTO_MAX_EDGE,
@@ -131,7 +133,7 @@ export function ManagerStoryForm({
   const [pronoun, setPronoun] = useState<Pronoun>(initial.pronoun);
   const [quote, setQuote] = useState(initial.quote);
   const [goalDetail, setGoalDetail] = useState(managerGoalDetail(initial.events));
-  const [narrative, setNarrative] = useState(initial.narrative);
+  const [narrative, setNarrative] = useState(() => clipToCharLimit(initial.narrative, MANAGER_STORY_CHAR_LIMIT));
   const [photos, setPhotos] = useState(initial.photos);
   const [photoError, setPhotoError] = useState("");
 
@@ -155,10 +157,7 @@ export function ManagerStoryForm({
 
   const fieldsComplete = missing.length === 0;
   const previewCardRef = useRef<HTMLDivElement>(null);
-  const fitVersion = `${narrative.length}|${quote}|${goalDetail}|${photos.map((p) => `${p.src?.length}:${p.zoom}`).join(",")}`;
-  const contentFit = useCardContentFit(previewCardRef, fitVersion);
-  const fitsCard = contentFit.fits;
-  const complete = fieldsComplete && fitsCard;
+  const complete = fieldsComplete;
 
   const preview = useMemo<Story>(
     () => ({
@@ -266,17 +265,15 @@ export function ManagerStoryForm({
               <Label htmlFor="name">
                 Name <ReqLabel missing={missing} field="name" />
               </Label>
-              <Input
+              <LimitedInput
                 id="name"
                 name="name"
                 value={name}
-                maxLength={MANAGER_NAME_CHAR_LIMIT}
-                onChange={(e) => setName(e.target.value)}
+                maxChars={MANAGER_NAME_CHAR_LIMIT}
+                onValueChange={setName}
                 className={`h-11 bg-[#f7f3ea] ${fieldHighlight(missing, "name")}`}
               />
-              <p className="text-xs text-[#7a6d5e]">
-                {name.length}/{MANAGER_NAME_CHAR_LIMIT}
-              </p>
+              <FieldCharCounter length={name.length} max={MANAGER_NAME_CHAR_LIMIT} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="role">Role</Label>
@@ -370,80 +367,49 @@ export function ManagerStoryForm({
 
         <section className="space-y-3">
           <MotionHeader title="Quote" hint="Two lines on the card." />
-          <Textarea
+          <LimitedTextarea
             name="quote"
             value={quote}
-            onChange={(e) => setQuote(e.target.value.slice(0, MANAGER_QUOTE_CHAR_LIMIT))}
-            maxLength={MANAGER_QUOTE_CHAR_LIMIT}
+            maxChars={MANAGER_QUOTE_CHAR_LIMIT}
+            onValueChange={setQuote}
             rows={3}
             className={`min-h-24 bg-[#f7f3ea] text-base ${fieldHighlight(missing, "quote")}`}
           />
-          <p className="text-xs text-[#7a6d5e]">
-            {quote.length}/{MANAGER_QUOTE_CHAR_LIMIT}
-            <ReqLabel missing={missing} field="quote" className="ml-2" />
-          </p>
+          <FieldCharCounter length={quote.length} max={MANAGER_QUOTE_CHAR_LIMIT} />
+          <ReqLabel missing={missing} field="quote" className="text-xs" />
         </section>
 
         <section className="space-y-3">
           <MotionHeader title="Goal / achievement" hint="One line under the quote." />
-          <Textarea
+          <LimitedTextarea
             name="goalDetail"
             value={goalDetail}
-            onChange={(e) => setGoalDetail(e.target.value.slice(0, MANAGER_GOAL_CHAR_LIMIT))}
-            maxLength={MANAGER_GOAL_CHAR_LIMIT}
+            maxChars={MANAGER_GOAL_CHAR_LIMIT}
+            onValueChange={setGoalDetail}
             rows={2}
             className={`min-h-20 bg-[#f7f3ea] text-base ${fieldHighlight(missing, "goalDetail")}`}
           />
-          <p className="text-xs text-[#7a6d5e]">
-            {goalDetail.length}/{MANAGER_GOAL_CHAR_LIMIT}
-            <ReqLabel missing={missing} field="goalDetail" className="ml-2" />
-          </p>
+          <FieldCharCounter length={goalDetail.length} max={MANAGER_GOAL_CHAR_LIMIT} />
+          <ReqLabel missing={missing} field="goalDetail" className="text-xs" />
         </section>
 
         <section className="space-y-3">
           <MotionHeader title="Story" hint="Fills the right column on layout B." />
-          <Textarea
+          <LimitedTextarea
             name="narrative"
             value={narrative}
-            onChange={(e) => setNarrative(e.target.value.slice(0, STORY_CARD_EDITOR_MAX_CHARS))}
-            maxLength={STORY_CARD_EDITOR_MAX_CHARS}
+            maxChars={MANAGER_STORY_CHAR_LIMIT}
+            onValueChange={setNarrative}
             rows={12}
+            data-verify-story-field
             className={`min-h-48 bg-[#f7f3ea] text-base leading-relaxed [overflow-wrap:anywhere] ${fieldHighlight(missing, "narrative")}`}
           />
-          <p
+          <FieldCharCounter
+            length={narrative.length}
+            max={MANAGER_STORY_CHAR_LIMIT}
             data-verify-editor-story-counter
-            data-story-overflow={contentFit.storyOverflow ? "1" : "0"}
-            className={`text-xs ${contentFit.storyOverflow ? "font-medium text-[#b33a12]" : "text-[#7a6d5e]"}`}
-          >
-            {narrative.length.toLocaleString("en-US")} characters
-            {contentFit.storyOverflow ? (
-              <span className="ml-2">
-                — too long for the card
-                {narrative.length <= STORY_CARD_CHAR_LIMIT_B ? " (preview measurement)" : ""}
-                {narrative.length > STORY_CARD_CHAR_LIMIT_B
-                  ? ` (over ${STORY_CARD_CHAR_LIMIT_B.toLocaleString("en-US")} char guide)`
-                  : ""}
-              </span>
-            ) : (
-              <span className="ml-2 text-[#3d6b5c]">
-                · fits the card preview
-                {narrative.length > STORY_CARD_CHAR_LIMIT_B
-                  ? ` (above ${STORY_CARD_CHAR_LIMIT_B.toLocaleString("en-US")} char guide — DOM still fits)`
-                  : ""}
-              </span>
-            )}
-            <ReqLabel missing={missing} field="narrative" className="ml-2" />
-          </p>
-          {contentFit.storyOverflow ? (
-            <p className="text-sm text-[#b33a12]" role="status">
-              This story runs past the bottom of the card. Shorten it before you mark the card complete or export.
-            </p>
-          ) : null}
-          {contentFit.quoteOverflow ? (
-            <p className="text-sm text-[#b33a12]" role="status">
-              The quote does not fit in the identity block. Shorten the quote or goal line.
-            </p>
-          ) : null}
+          />
+          <ReqLabel missing={missing} field="narrative" className="text-xs" />
         </section>
 
         <section className="space-y-3">
@@ -519,11 +485,7 @@ export function ManagerStoryForm({
             storyId={initial.id}
             fileName={name || "mandara-card"}
             exportEnabled={complete}
-            exportBlockedHint={
-              !fitsCard
-                ? "Story or quote is too long for the card — shorten it before exporting."
-                : "Fill every required field before exporting."
-            }
+            exportBlockedHint="Fill every required field before exporting."
           />
         ) : null}
       </aside>

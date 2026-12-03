@@ -1,4 +1,3 @@
-import { STORY_CARD_EDITOR_MAX_CHARS } from "@/lib/card-constants";
 import {
   MANAGER_GOAL_CHAR_LIMIT,
   MANAGER_MAX_PHOTOS,
@@ -6,6 +5,7 @@ import {
   MANAGER_NAME_CHAR_LIMIT,
   MANAGER_QUOTE_CHAR_LIMIT,
   MANAGER_SINCE_PATTERN,
+  MANAGER_STORY_CHAR_LIMIT,
 } from "@/lib/manager-card-limits";
 import { managerGoalDetail } from "@/lib/manager-goal";
 import type { Story, StoryPhoto } from "@/lib/types";
@@ -105,10 +105,10 @@ export function clipManagerStoryFieldsForSave(
   raw: Partial<ManagerStoryFields>,
 ): { ok: true; fields: ManagerStoryFields } | { ok: false; error: string } {
   const narrativeRaw = String(raw.narrative ?? "");
-  if (narrativeRaw.length > STORY_CARD_EDITOR_MAX_CHARS) {
+  if (narrativeRaw.length > MANAGER_STORY_CHAR_LIMIT) {
     return {
       ok: false,
-      error: `Story must be at most ${STORY_CARD_EDITOR_MAX_CHARS.toLocaleString("en-US")} characters.`,
+      error: `Story must be at most ${MANAGER_STORY_CHAR_LIMIT.toLocaleString("en-US")} characters.`,
     };
   }
 
@@ -130,7 +130,7 @@ export function clipManagerStoryFieldsForSave(
       sinceLabel,
       quote: clip(raw.quote, MANAGER_QUOTE_CHAR_LIMIT),
       goalDetail: clip(raw.goalDetail, MANAGER_GOAL_CHAR_LIMIT),
-      narrative: narrativeRaw.trim().slice(0, STORY_CARD_EDITOR_MAX_CHARS),
+      narrative: narrativeRaw.trim().slice(0, MANAGER_STORY_CHAR_LIMIT),
       photos: withSrc.slice(0, MANAGER_MAX_PHOTOS),
     },
   };

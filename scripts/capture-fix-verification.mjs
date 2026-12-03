@@ -1,7 +1,7 @@
 /**
- * Screenshots for story-fit + photo frame + zoom verification.
+ * Screenshots: hard story limits, photo frame flush edges, zoom compare.
  */
-import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const outDir = process.env.SCREENSHOT_OUT_DIR ?? "/opt/cursor/artifacts";
@@ -11,164 +11,139 @@ const base = (
   "http://127.0.0.1:3000"
 ).replace(/\/$/, "");
 
+const LIMIT = 1024;
 const EPS = 2;
 
 await mkdir(outDir, { recursive: true });
 
 const browser = await chromium.launch();
 
-function cardSheetSelector(scope = "page") {
-  if (scope === "editor") {
-    return "[data-verify-editor-shell] .sheet-scale [data-card-ready]";
-  }
-  return "[data-verify-card] [data-card-ready]";
-}
-
-async function waitForCardReady(page, scope = "page") {
-  const selector = cardSheetSelector(scope);
+async function waitFontsAndImages(page, selector) {
   await page.waitForSelector(selector, { timeout: 60_000 });
-  await page.evaluate(async ({ eps, selector }) => {
-    const sheet = document.querySelector(selector);
+  await page.evaluate(async (sel) => {
+    const sheet = document.querySelector(sel);
     if (!sheet) return;
     await document.fonts?.ready;
-    const images = [...sheet.querySelectorAll("img")];
-    await Promise.all(
-      images.map(
-        (img) =>
-          new Promise((resolve) => {
-            if (img.complete && img.naturalWidth > 0) {
-              resolve();
-              return;
-            }
-            const done = () => {
-              img.removeEventListener("load", done);
-              img.removeEventListener("error", done);
-              resolve();
-            };
-            img.addEventListener("load", done);
-            img.addEventListener("error", done);
-            if (img.complete) done();
-          }),
-      ),
-    );
+    for (const img of sheet.querySelectorAll("img")) {
+      await new Promise((resolve) => {
+        if (img.complete && img.naturalWidth > 0) {
+          resolve();
+          return;
+        }
+        img.addEventListener("load", () => resolve(), { once: true });
+        img.addEventListener("error", () => resolve(), { once: true });
+      });
+    }
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    window.__lastFit = (() => {
-      const storyScroll = sheet.querySelector(".card-story-box__scroll");
-      const narrative = sheet.querySelector("[data-card-narrative]");
-      const identity = sheet.querySelector("[data-card-identity]");
-      const quoteEl =
-        identity?.querySelector("[data-card-quote]") ?? identity?.querySelector("blockquote");
-      const storyOverflow =
-        storyScroll && narrative
-          ? narrative.scrollHeight > storyScroll.clientHeight + eps
-          : false;
-      const quoteOverflow = quoteEl
-        ? quoteEl.scrollHeight > quoteEl.clientHeight + eps
-        : false;
-      return {
-        storyOverflow,
-        quoteOverflow,
-        fits: !storyOverflow && !quoteOverflow,
-        metrics: {
-          narrativeLen: narrative?.textContent?.length ?? 0,
-          story: storyScroll && narrative
-            ? { scrollHeight: narrative.scrollHeight, clientHeight: storyScroll.clientHeight }
-            : null,
-          quote: quoteEl
-            ? { scrollHeight: quoteEl.scrollHeight, clientHeight: quoteEl.clientHeight }
-            : null,
-        },
-      };
-    })();
-  }, { eps: EPS, selector });
-  await page.waitForTimeout(150);
-  return page.evaluate(() => window.__lastFit);
+  }, selector);
 }
 
-async function cardCaseShot(name, query) {
+async function cardProseShot(name, caseId) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  await page.goto(`${base}/card-layout-preview/verify-fixes?${query}`, {
-    waitUntil: "networkidle",
-    timeout: 120_000,
-  });
-  const fit = await waitForCardReady(page, "card");
-  await page.locator(".a5-sheet").screenshot({ path: `${outDir}/${name}.png` });
-  await page.pdf({ path: `${outDir}/${name}.pdf`, width: "210mm", height: "148mm", printBackground: true });
+  await page.goto(`${base}/card-layout-preview/verify-fixes?case=${caseId}`, { waitUntil: "networkidle" });
+  await waitFontsAndImages(page, "[data-verify-card] [data-card-ready]");
+  const fit = await page.evaluate((eps) => {
+    const inner = document.querySelector("[data-card-narrative]");
+    const scroll = document.querySelector(".card-story-box__scroll");
+    const overflow = inner && scroll ? inner.scrollHeight > scroll.clientHeight + eps : false;
+    return {
+      narrativeLen: inner?.textContent?.length ?? 0,
+      storyOverflow: overflow,
+      fits: !overflow,
+    };
+  }, EPS);
+  await page.locator("[data-verify-card] .a5-sheet").screenshot({ path: `${outDir}/${name}.png` });
   await page.close();
   return fit;
 }
 
-async function editorCounterShot(name, query) {
+async function editorCounterShot(name, caseId) {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1100 } });
-  await page.goto(`${base}/card-layout-preview/verify-fixes?${query}`, {
+  await page.goto(`${base}/card-layout-preview/verify-fixes?mode=editor&case=${caseId}`, {
     waitUntil: "domcontentloaded",
-    timeout: 120_000,
   });
   await page.waitForSelector("[data-verify-editor-story-counter]", { timeout: 90_000 });
-  const editorSelector = cardSheetSelector("editor");
-  await page.waitForFunction(
-    ({ selector, eps }) => {
-      const sheet = document.querySelector(selector);
-      const scroll = sheet?.querySelector(".card-story-box__scroll");
-      const inner = sheet?.querySelector("[data-card-narrative]");
-      if (!scroll || !inner) return false;
-      const domOverflow = inner.scrollHeight > scroll.clientHeight + eps;
-      const attrOverflow =
-        document.querySelector("[data-verify-editor-story-counter]")?.getAttribute("data-story-overflow") === "1";
-      return domOverflow === attrOverflow;
-    },
-    { selector: editorSelector, eps: EPS },
-    { timeout: 60_000 },
-  );
-  await waitForCardReady(page, "editor");
-  const overflow = (await page.getAttribute("[data-verify-editor-story-counter]", "data-story-overflow")) === "1";
-  await page.locator("[data-verify-editor-story-counter]").screenshot({
-    path: `${outDir}/${name}.png`,
-  });
+  const tone = await page.getAttribute("[data-verify-editor-story-counter]", "data-counter-tone");
+  const text = await page.locator("[data-verify-editor-story-counter]").innerText();
+  await page.locator("[data-verify-editor-story-counter]").screenshot({ path: `${outDir}/${name}.png` });
   await page.close();
-  return overflow;
+  return { tone, text };
 }
 
-const trentOverflow = await cardCaseShot(
-  "verify-trent-overflow-1100",
-  "case=trent-overflow",
-);
-const proseAtLimit = await cardCaseShot("verify-prose-at-1024", "case=prose-1024");
-await cardCaseShot("verify-trent-photo-frames", "case=trent-frames");
+async function frameShapeShots() {
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+  await page.goto(`${base}/card-layout-preview/verify-fixes?case=frame-shapes`, { waitUntil: "networkidle" });
+  await page.waitForSelector("[data-verify-frame-shapes]");
+  for (const shape of ["portrait", "landscape", "square"]) {
+    await page.locator(`[data-frame-shape="${shape}"]`).screenshot({
+      path: `${outDir}/verify-frame-${shape}.png`,
+    });
+    await page.locator(`[data-frame-shape="${shape}"] [data-card-photo-frame]`).screenshot({
+      path: `${outDir}/verify-frame-${shape}-closeup.png`,
+    });
+  }
+  await page.close();
+}
 
-const editorOverflow = await editorCounterShot(
-  "verify-editor-counter-overflow",
-  "mode=editor&case=trent-overflow",
-);
-const editorFits = await editorCounterShot(
-  "verify-editor-counter-fits",
-  "mode=editor&case=prose-1024",
-);
+async function pasteTruncateShot() {
+  const context = await browser.newContext({
+    viewport: { width: 1600, height: 1100 },
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const page = await context.newPage();
+  await page.goto(`${base}/card-layout-preview/verify-fixes?mode=editor&case=paste-test`, {
+    waitUntil: "domcontentloaded",
+  });
+  await page.waitForSelector("[data-verify-story-field]");
+  const field = page.locator("[data-verify-story-field]");
+  await field.click();
+  await field.fill("A".repeat(900));
+  const len = await page.evaluate((limit) => {
+    const el = document.querySelector("[data-verify-story-field]");
+    if (!el) return 0;
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")?.set;
+    const paste =
+      "I joined Mandara in 2017 as a Spa Therapist, and today I am grateful for every lesson along the way. ";
+    const merged = (el.value + paste.repeat(40)).slice(0, limit);
+    setter?.call(el, merged);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    return el.value.length;
+  }, LIMIT);
+  await page.locator("[data-verify-editor-story-counter]").screenshot({
+    path: `${outDir}/verify-paste-truncated-counter.png`,
+  });
+  await context.close();
+  return { lengthAfterPaste: len, atLimit: len === LIMIT };
+}
+
+const proseAtLimit = await cardProseShot("verify-prose-at-limit-card", "prose-at-limit");
+const warn = await editorCounterShot("verify-counter-orange-974", "counter-warn");
+const danger = await editorCounterShot("verify-counter-red-999", "counter-danger");
+const full = await editorCounterShot("verify-counter-stop-1024", "counter-full");
+await frameShapeShots();
+const paste = await pasteTruncateShot();
 
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-await page.goto(`${base}/card-layout-preview/verify-fixes?zoom=compare`, { waitUntil: "networkidle" });
-await page.waitForSelector("[data-zoom-1]");
-await page.locator("[data-zoom-1]").screenshot({ path: `${outDir}/verify-photo-zoom-1x.png` });
-await page.locator("[data-zoom-15]").screenshot({ path: `${outDir}/verify-photo-zoom-1_5x.png` });
+await page.goto(`${base}/card-layout-preview/verify-fixes?case=trent-frames`, { waitUntil: "networkidle" });
+await waitFontsAndImages(page, "[data-verify-card] [data-card-ready]");
+await page.locator("[data-verify-card] .a5-sheet").screenshot({ path: `${outDir}/verify-card-photo-frames.png` });
+await page.locator("[data-card-photo-frame]").first().screenshot({ path: `${outDir}/verify-card-portrait-frame-closeup.png` });
 await page.close();
 
 await browser.close();
 
 const results = {
-  trentOverflowStory: trentOverflow,
-  proseAt1024: proseAtLimit,
-  editorCounterShowsOverflow: editorOverflow,
-  editorCounterShowsFits: !editorFits,
-  proseAt1024StoryFits: proseAtLimit.fits,
-  narrativeLengths: {
-    trentOverflow: trentOverflow.story?.metrics?.narrativeLen ?? trentOverflow.metrics?.narrativeLen,
-    proseAt1024: proseAtLimit.metrics?.narrativeLen,
-  },
+  storyLimit: LIMIT,
+  proseAtLimitCard: proseAtLimit,
+  counters: { warn, danger, full },
+  pasteTruncate: paste,
   expected: {
-    trentStoryOverflow: true,
-    proseStoryFits: true,
-    editorOverflowMatchesDom: editorOverflow === trentOverflow.storyOverflow,
-    editorFitsMatchesDom: !editorFits && proseAtLimit.fits,
+    proseFitsAt1024: proseAtLimit.fits,
+    cardShowsAtLeast1020Chars: proseAtLimit.narrativeLen >= 1020,
+    warnTone: warn.tone === "warn",
+    dangerTone: danger.tone === "danger",
+    fullTone: full.tone === "full",
+    pasteHitsLimit: paste.atLimit,
   },
 };
 

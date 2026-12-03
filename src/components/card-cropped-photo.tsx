@@ -10,6 +10,17 @@ function clampZoom(zoom: number | undefined): number {
   return Math.min(3, Math.max(1, z));
 }
 
+function roundedFitSize(aspect: number, capW: number, capH: number): { w: number; h: number } {
+  const fit = fittedPhotoSizeMm(aspect, capW, capH);
+  let w = Math.max(1, Math.round(fit.widthMm));
+  let h = Math.max(1, Math.round(w / aspect));
+  if (h > capH) {
+    h = Math.round(capH);
+    w = Math.max(1, Math.round(h * aspect));
+  }
+  return { w, h };
+}
+
 export function CardCroppedPhoto({
   photo,
   maxHeightMm,
@@ -47,49 +58,37 @@ export function CardCroppedPhoto({
   const usePx = maxHeightPx !== undefined || maxWidthPx !== undefined;
   const capW = (usePx ? maxWidthPx : maxWidthMm) ?? (usePx ? 168 : 40);
   const capH = (usePx ? maxHeightPx : maxHeightMm) ?? (usePx ? 132 : 34);
-  const size =
-    aspect !== null ? fittedPhotoSizeMm(aspect, capW, capH) : { widthMm: capW, heightMm: capH };
+  const { w, h } = aspect !== null ? roundedFitSize(aspect, capW, capH) : { w: capW, h: capH };
 
   const frameStyle = usePx
-    ? {
-        width: aspect !== null ? size.widthMm : undefined,
-        maxWidth: capW,
-        maxHeight: capH,
-      }
+    ? { width: w, height: h, maxWidth: capW, maxHeight: capH }
     : {
-        width: aspect !== null ? `${size.widthMm}mm` : undefined,
+        width: `${w}mm`,
+        height: `${h}mm`,
         maxWidth: `${capW}mm`,
         maxHeight: `${capH}mm`,
       };
 
   return (
     <div
-      className={`mx-auto inline-block max-w-full shrink-0 overflow-hidden rounded-[10px] border border-[#c4b59a] bg-[#f7f3ea]/50 p-px shadow-[0_1px_3px_rgba(30,64,56,0.1)] ${className}`}
+      className={`relative mx-auto box-border max-w-full shrink-0 overflow-hidden rounded-[10px] border border-[#c4b59a] shadow-[0_1px_3px_rgba(30,64,56,0.1)] ${className}`}
       style={frameStyle}
       data-card-photo-frame
     >
-      <div
-        className="relative w-full overflow-hidden"
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={photo.src}
+        alt=""
+        draggable={false}
+        loading="eager"
+        decoding="async"
+        className="absolute inset-0 block h-full w-full max-w-none object-cover"
         style={{
-          aspectRatio: aspect !== null ? String(aspect) : undefined,
-          height: aspect === null ? (usePx ? capH : `${capH}mm`) : undefined,
+          objectPosition: `${x}% ${y}%`,
+          transform: `scale(${zoom})`,
+          transformOrigin: `${x}% ${y}%`,
         }}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={photo.src}
-          alt=""
-          draggable={false}
-          loading="eager"
-          decoding="async"
-          className="absolute inset-0 h-full w-full max-w-none object-cover"
-          style={{
-            objectPosition: `${x}% ${y}%`,
-            transform: `scale(${zoom})`,
-            transformOrigin: `${x}% ${y}%`,
-          }}
-        />
-      </div>
+      />
     </div>
   );
 }
