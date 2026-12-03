@@ -34,21 +34,27 @@ export function useStoryNarrativeLimit(
   const applyRawValue = useCallback(
     (raw: string, caret?: number) => {
       const next = prepareNarrativeForCard(raw, maxChars);
+      if (cardFull && next.length > lastFitting.current.length) {
+        return;
+      }
       if (caret !== undefined) {
         caretAfterRevert.current = Math.min(caret, next.length);
       }
       setNarrative(next);
     },
-    [maxChars],
+    [cardFull, maxChars],
   );
 
   const mergeFromEditor = useCallback(
     (insert: string, selectionStart: number, selectionEnd: number) => {
       const { text, caret } = mergeNarrativeEdit(narrative, insert, selectionStart, selectionEnd, maxChars);
+      if (cardFull && text.length > lastFitting.current.length) {
+        return;
+      }
       caretAfterRevert.current = caret;
       setNarrative(text);
     },
-    [maxChars, narrative],
+    [cardFull, maxChars, narrative],
   );
 
   const consumeCaret = useCallback(() => {

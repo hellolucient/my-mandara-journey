@@ -1,4 +1,5 @@
 import { paragraphsFromNarrative } from "@/lib/card-narrative";
+import { normalizeNarrativeText } from "@/lib/narrative-normalize";
 import type { WallCardLayout } from "@/lib/card-layout";
 
 export function CardStoryBox({
@@ -15,7 +16,7 @@ export function CardStoryBox({
   charLimit?: number;
   layout?: WallCardLayout;
 }) {
-  const paragraphs = paragraphsFromNarrative(narrative, charLimit);
+  const paragraphs = paragraphsFromNarrative(normalizeNarrativeText(narrative), charLimit);
 
   return (
     <div

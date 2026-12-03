@@ -261,23 +261,24 @@ async function captureParagraphsCardFull() {
   const section = page.locator("section").filter({ has: page.locator("[data-verify-story-field]") });
   await section.waitFor({ timeout: 60_000 });
   const field = page.locator("[data-verify-story-field]");
-  await page.waitForSelector("[data-verify-editor-shell] .a5-sheet", { timeout: 60_000 });
+  const previewSheet = page.locator("[data-verify-editor-shell] [data-card-ready]").first();
+  await previewSheet.waitFor({ timeout: 60_000 });
 
-  const para =
-    "I joined Mandara in 2017 as a Spa Therapist, and today I am grateful for every lesson along the way.\n\n";
+  const para = "A quiet morning at the spa.\n\n";
 
   const fillMeta = await page.evaluate((paragraph) => {
     const el = document.querySelector("[data-verify-story-field]");
     if (!el) return { ok: false };
     const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")?.set;
     let text = el.value;
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 200; i++) {
       const next = text.endsWith("\n\n") || !text ? text + paragraph : `${text}\n\n${paragraph.trim()}`;
       setter?.call(el, next);
       el.dispatchEvent(new Event("input", { bubbles: true }));
       text = el.value;
       const counter = document.querySelector("[data-verify-editor-story-counter]");
-      if (counter?.getAttribute("data-counter-tone") === "card-full") break;
+      const tone = counter?.getAttribute("data-counter-tone");
+      if (tone === "card-full") break;
     }
     return {
       ok: true,
@@ -301,18 +302,22 @@ async function captureParagraphsCardFull() {
 
   const afterPasteLen = await field.inputValue().then((v) => v.length);
   await section.screenshot({ path: `${outDir}/verify-paragraphs-card-full-section.png`, animations: "disabled" });
-  await page.locator("[data-verify-editor-shell] .a5-sheet").screenshot({
+  await previewSheet.screenshot({
     path: `${outDir}/verify-paragraphs-card-full-preview.png`,
     animations: "disabled",
   });
 
   const editorNarrative = await field.inputValue();
   const previewNarrative = await page
-    .locator("[data-verify-editor-shell] [data-card-narrative]")
+    .locator("[data-verify-editor-shell] [data-card-ready]")
+    .first()
+    .locator("[data-card-narrative]")
     .innerText();
   const previewOverflow = await page.evaluate(() => {
-    const scroll = document.querySelector("[data-verify-editor-shell] .card-story-box__scroll");
-    const narrative = document.querySelector("[data-verify-editor-shell] [data-card-narrative]");
+    const sheet = document.querySelector("[data-verify-editor-shell] [data-card-ready]");
+    if (!sheet) return null;
+    const scroll = sheet.querySelector(".card-story-box__scroll");
+    const narrative = sheet.querySelector("[data-card-narrative]");
     if (!scroll || !narrative) return null;
     return narrative.scrollHeight > scroll.clientHeight + 2;
   });
