@@ -30,7 +30,8 @@ export function StoryNarrativeField({
 }: StoryNarrativeFieldProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const showCardFull =
-    cardFull || (storyFitSlackPx !== null && storyFitSlackPx <= 0 && narrative.length < maxChars);
+    cardFull ||
+    (storyFitSlackPx !== null && storyFitSlackPx <= 16 && narrative.length < maxChars);
   const tone = storyFieldCounterTone(narrative.length, maxChars, showCardFull, storyFitSlackPx);
 
   useLayoutEffect(() => {

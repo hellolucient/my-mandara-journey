@@ -265,6 +265,18 @@ async function captureParagraphsCardFull() {
   const previewSheet = page.locator("[data-verify-editor-shell] [data-card-ready]").first();
   await previewSheet.waitFor({ timeout: 60_000 });
 
+  await page.waitForFunction(
+    () => {
+      const c = document.querySelector("[data-verify-editor-story-counter]");
+      if (!c) return false;
+      return (
+        c.getAttribute("data-counter-tone") === "card-full" ||
+        (c.textContent ?? "").includes("Card full")
+      );
+    },
+    { timeout: 60_000 },
+  );
+
   const fillMeta = await page.evaluate(() => {
     const el = document.querySelector("[data-verify-story-field]");
     if (!el) return { ok: false };
@@ -282,17 +294,7 @@ async function captureParagraphsCardFull() {
     };
   });
 
-  await page.waitForFunction(
-    () => {
-      const c = document.querySelector("[data-verify-editor-story-counter]");
-      if (!c) return false;
-      return (
-        c.getAttribute("data-counter-tone") === "card-full" ||
-        (c.textContent ?? "").includes("Card full")
-      );
-    },
-    { timeout: 60_000 },
-  );
+  await page.waitForTimeout(400);
   const beforePasteLen = await field.inputValue().then((v) => v.length);
 
   await page.evaluate(() => {
