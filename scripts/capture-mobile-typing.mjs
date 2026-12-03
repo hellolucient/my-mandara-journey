@@ -52,10 +52,22 @@ async function typeMobilePhrase(page, phrase) {
       await dispatchMobileInput(page, "insertLineBreak", "\n");
       await page.keyboard.press("Enter");
     } else {
-      await page.keyboard.down("Unidentified");
-      await dispatchMobileInput(page, "insertCompositionText", ch);
+      await field.evaluate((el, c) => {
+        el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+        el.dispatchEvent(new CompositionEvent("compositionupdate", { data: c, bubbles: true }));
+        el.dispatchEvent(
+          new InputEvent("beforeinput", {
+            inputType: "insertCompositionText",
+            data: c,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      }, ch);
       await page.keyboard.type(ch, { delay: 15 });
-      await page.keyboard.up("Unidentified");
+      await field.evaluate((el) => {
+        el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+      });
     }
   }
 }
