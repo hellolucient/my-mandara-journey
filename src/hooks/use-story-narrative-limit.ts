@@ -2,7 +2,7 @@
 
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useCardContentFit } from "@/hooks/use-card-content-fit";
-import { mergeNarrativeEdit, prepareNarrativeForCard } from "@/lib/narrative-normalize";
+import { mergeNarrativeEdit, prepareNarrativeForCard, prepareNarrativeLiveEdit } from "@/lib/narrative-normalize";
 
 const COMFORTABLE_STORY_SLACK_PX = 40;
 const STORY_CAPACITY_SLACK_PX = 16;
@@ -29,10 +29,13 @@ export function useStoryNarrativeLimit(
     (contentFit.storySlackPx !== null && contentFit.storySlackPx <= STORY_CAPACITY_SLACK_PX);
 
   useLayoutEffect(() => {
+    const cap = lastFitting.current;
     if (boxPacked) {
-      if (narrative !== lastFitting.current) {
-        setNarrative(lastFitting.current);
-        caretAfterRevert.current = lastFitting.current.length;
+      if (narrative.length > cap.length) {
+        setNarrative(cap);
+        caretAfterRevert.current = cap.length;
+      } else {
+        lastFitting.current = narrative;
       }
       setCardFull(true);
     } else {
@@ -46,8 +49,9 @@ export function useStoryNarrativeLimit(
 
   const applyRawValue = useCallback(
     (raw: string, caret?: number) => {
-      const next = prepareNarrativeForCard(raw, maxChars);
-      if (storyAtCapacity && next.length > lastFitting.current.length) {
+      const previous = lastFitting.current;
+      const next = prepareNarrativeLiveEdit(raw, maxChars);
+      if (storyAtCapacity && next.length > previous.length) {
         return;
       }
       if (caret !== undefined) {
@@ -60,8 +64,9 @@ export function useStoryNarrativeLimit(
 
   const mergeFromEditor = useCallback(
     (insert: string, selectionStart: number, selectionEnd: number) => {
+      const previous = lastFitting.current;
       const { text, caret } = mergeNarrativeEdit(narrative, insert, selectionStart, selectionEnd, maxChars);
-      if (storyAtCapacity && text.length > lastFitting.current.length) {
+      if (storyAtCapacity && text.length > previous.length) {
         return;
       }
       caretAfterRevert.current = caret;

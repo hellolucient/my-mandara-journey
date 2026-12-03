@@ -16,6 +16,14 @@ type StoryNarrativeFieldProps = Omit<ComponentProps<typeof Textarea>, "value" | 
   counterVerify?: boolean;
 };
 
+function isDeletionKey(event: React.KeyboardEvent): boolean {
+  if (event.key === "Backspace" || event.key === "Delete") return true;
+  if (event.key === "Unidentified" && (event.keyCode === 8 || event.keyCode === 46 || event.keyCode === 229)) {
+    return true;
+  }
+  return false;
+}
+
 export function StoryNarrativeField({
   narrative,
   maxChars,
@@ -58,25 +66,20 @@ export function StoryNarrativeField({
           onPaste?.(event);
         }}
         onKeyDown={(event) => {
-          if (showCardFull && !event.ctrlKey && !event.metaKey && !event.altKey) {
-            const allowed = [
-              "Backspace",
-              "Delete",
-              "ArrowLeft",
-              "ArrowRight",
-              "ArrowUp",
-              "ArrowDown",
-              "Home",
-              "End",
-              "Tab",
-            ];
-            if (event.key === "Enter") {
-              event.preventDefault();
-              return;
-            }
-            if (!allowed.includes(event.key) && event.key.length === 1) {
-              event.preventDefault();
-            }
+          if (!showCardFull || event.ctrlKey || event.metaKey || event.altKey) return;
+          if (isDeletionKey(event)) return;
+          const allowed = [
+            "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "ArrowDown",
+            "Home",
+            "End",
+            "Tab",
+          ];
+          if (allowed.includes(event.key)) return;
+          if (event.key === "Enter") {
+            event.preventDefault();
           }
         }}
       />
