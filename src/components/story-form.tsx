@@ -9,6 +9,7 @@ import { PLACES, placeById } from "@/lib/places";
 import { RESORTS, resortByName } from "@/lib/resorts";
 import { PhotoEditor } from "@/components/framed-photo";
 import { CardFront } from "@/components/story-card";
+import { STORY_CARD_CHAR_LIMIT_B } from "@/lib/card-constants";
 import { SheetScaler } from "@/components/sheet-scaler";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ import {
   PHOTO_SIZE_LABEL,
   ROLES,
   blankEvent,
+  cardTimelineEvents,
   eventMonth,
   formatEventDate,
   formatSince,
@@ -47,6 +49,8 @@ type Draft = {
   narrative: string;
   photos: StoryPhoto[];
   events: StoryEvent[];
+  importFlags?: string[];
+  narrativeIsDraft?: boolean;
 };
 
 async function compressImage(file: File): Promise<string> {
@@ -93,7 +97,13 @@ function SaveButton() {
   );
 }
 
-export function StoryForm({ initial }: { initial: Draft }) {
+export function StoryForm({
+  initial,
+  showReviewNotes = true,
+}: {
+  initial: Draft;
+  showReviewNotes?: boolean;
+}) {
   const [state, action] = useActionState(saveStory, null as FormState);
   const [name, setName] = useState(initial.name);
   const [role, setRole] = useState(initial.role);
@@ -105,6 +115,7 @@ export function StoryForm({ initial }: { initial: Draft }) {
   const [pronoun, setPronoun] = useState<Pronoun>(initial.pronoun);
   const [quote, setQuote] = useState(initial.quote);
   const [narrative, setNarrative] = useState(initial.narrative);
+  const [narrativeIsDraft, setNarrativeIsDraft] = useState(Boolean(initial.narrativeIsDraft));
   const [photos, setPhotos] = useState(initial.photos);
   const [events, setEvents] = useState<StoryEvent[]>(
     (initial.events.length ? initial.events : [blankEvent()]).map(eventMonth),
@@ -126,10 +137,28 @@ export function StoryForm({ initial }: { initial: Draft }) {
       quote,
       narrative,
       photos,
-      events,
+      events: cardTimelineEvents(events),
+      importFlags: initial.importFlags ?? [],
+      narrativeIsDraft,
       updatedAt: "",
     }),
-    [events, initial.id, initial.sinceLabel, locationLabel, name, narrative, photos, placeId, pronoun, propertyName, quote, role, sinceLabel],
+    [
+      events,
+      initial.id,
+      initial.importFlags,
+      initial.sinceLabel,
+      locationLabel,
+      name,
+      narrative,
+      narrativeIsDraft,
+      photos,
+      placeId,
+      pronoun,
+      propertyName,
+      quote,
+      role,
+      sinceLabel,
+    ],
   );
 
   function updateEvent(id: string, patch: Partial<StoryEvent>) {
@@ -169,6 +198,7 @@ export function StoryForm({ initial }: { initial: Draft }) {
         {initial.id ? <input type="hidden" name="id" value={initial.id} /> : null}
         <input type="hidden" name="photos" value={JSON.stringify(photos)} />
         <input type="hidden" name="events" value={JSON.stringify(events)} />
+        <input type="hidden" name="narrativeIsDraft" value={narrativeIsDraft ? "1" : "0"} />
 
         <section className="space-y-4">
           <div>
@@ -469,7 +499,7 @@ export function StoryForm({ initial }: { initial: Draft }) {
               type="button"
               variant="outline"
               className="rounded-full border-[#d3c4ae]"
-              onClick={() =>
+              onClick={() => {
                 setNarrative(
                   draftNarrative({
                     name,
@@ -477,8 +507,9 @@ export function StoryForm({ initial }: { initial: Draft }) {
                     pronoun,
                     events,
                   }),
-                )
-              }
+                );
+                setNarrativeIsDraft(true);
+              }}
             >
               Draft from the timeline
             </Button>
@@ -486,12 +517,20 @@ export function StoryForm({ initial }: { initial: Draft }) {
           <Textarea
             name="narrative"
             value={narrative}
-            onChange={(event) => setNarrative(event.target.value)}
-            maxLength={1200}
-            rows={7}
-            className="min-h-36 bg-[#f7f3ea] text-base"
+            onChange={(event) => {
+              setNarrative(event.target.value);
+              setNarrativeIsDraft(false);
+            }}
+            rows={10}
+            className="min-h-40 bg-[#f7f3ea] text-base"
           />
-          <p className="text-xs text-[#7a6d5e]">{narrative.length}/1200</p>
+          <p className="text-xs text-[#7a6d5e]">
+            {narrative.length.toLocaleString("en-US")} characters · wall card limit is{" "}
+            {STORY_CARD_CHAR_LIMIT_B.toLocaleString("en-US")} characters (layout B, fixed story box)
+            {narrativeIsDraft ? (
+              <span className="ml-2 font-medium text-[#8a623c]">· Draft from timeline — edit before printing</span>
+            ) : null}
+          </p>
         </section>
 
         {state?.error ? (
@@ -513,7 +552,7 @@ export function StoryForm({ initial }: { initial: Draft }) {
       <aside className="no-print min-w-0 space-y-4 xl:sticky xl:top-6">
         <p className="text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">Wall card, as you type</p>
         <SheetScaler>
-          <CardFront story={preview} />
+          <CardFront story={preview} showReviewNotes={showReviewNotes} />
         </SheetScaler>
         {initial.id ? (
           <div className="rounded-2xl border border-[#e4d8c8] p-4">

@@ -2,7 +2,13 @@ import { readdir, readFile, mkdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 
-const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
+const databaseUrl =
+  process.env.DATABASE_URL?.trim() ||
+  process.env.DATABASE_POSTGRES_URL?.trim() ||
+  process.env.DATABASE_POSTGRES_PRISMA_URL?.trim() ||
+  process.env.POSTGRES_URL?.trim() ||
+  process.env.POSTGRES_PRISMA_URL?.trim() ||
+  "";
 const globalForDb = globalThis as unknown as {
   mandaraPool?: pg.Pool;
   mandaraLocal?: Promise<PGlite>;

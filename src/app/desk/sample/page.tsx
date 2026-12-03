@@ -14,14 +14,14 @@ export default function SamplePage() {
           <p className="text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">Sample data</p>
           <h1 className="font-display text-5xl text-[#1a3f36]">Novita</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#5e6b64]">
-            One landscape A5 side, the way it would sit on the wall. The illustrations stand in for photographs. An empty frame on a real card is filled the same way.
+            One landscape A5 side, the way it would sit on the wall. Real cards show only photographs you add — no stock placeholders.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <PrintButton label="Print the sample" />
           <form action={copySample}>
             <Button type="submit" variant="outline" className="h-11 rounded-full border-[#d3c4ae] px-5">
-              Copy onto my desk
+              Copy to workspace
             </Button>
           </form>
         </div>

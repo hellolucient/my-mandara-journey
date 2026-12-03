@@ -2,8 +2,7 @@
 
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { login, setupDesk, type FormState } from "@/lib/actions";
-import { RESORTS } from "@/lib/resorts";
+import { ownerLogin, setupOwnerPassword, type FormState } from "@/lib/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,46 +29,10 @@ function Submit({ children }: { children: string }) {
   );
 }
 
-export function SetupForm() {
-  const [state, action] = useActionState(setupDesk, null);
+export function SetupOwnerForm() {
+  const [state, action] = useActionState(setupOwnerPassword, null);
   return (
     <form action={action} className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="displayName">Your name</Label>
-        <Input id="displayName" name="displayName" required autoComplete="name" className="h-11 bg-[#f7f3ea]" />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="propertyName">Resort</Label>
-        <select
-          id="propertyName"
-          name="propertyName"
-          required
-          defaultValue=""
-          className="h-11 w-full rounded-lg border border-[#ddcfba] bg-[#f7f3ea] px-3 text-sm"
-        >
-          <option value="" disabled>
-            Choose a resort
-          </option>
-          {RESORTS.map((resort) => (
-            <option key={resort.name} value={resort.name}>
-              {resort.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="username">Choose a username</Label>
-        <Input
-          id="username"
-          name="username"
-          required
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          placeholder="sanur"
-          className="h-11 bg-[#f7f3ea]"
-        />
-      </div>
       <div className="space-y-1.5">
         <Label htmlFor="password">Choose a password</Label>
         <Input
@@ -81,30 +44,30 @@ export function SetupForm() {
           autoComplete="new-password"
           className="h-11 bg-[#f7f3ea]"
         />
-        <p className="text-xs text-[#6d6458]">At least 8 characters. This is the password you will use to sign in.</p>
+        <p className="text-xs text-[#6d6458]">Only Trent uses this site. At least 8 characters.</p>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="confirm">Confirm password</Label>
+        <Input
+          id="confirm"
+          name="confirm"
+          type="password"
+          required
+          minLength={8}
+          autoComplete="new-password"
+          className="h-11 bg-[#f7f3ea]"
+        />
       </div>
       <GateError state={state} />
-      <Submit>Open the desk</Submit>
+      <Submit>Open the workspace</Submit>
     </form>
   );
 }
 
-export function LoginForm() {
-  const [state, action] = useActionState(login, null);
+export function OwnerLoginForm() {
+  const [state, action] = useActionState(ownerLogin, null);
   return (
     <form action={action} className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="username">Username</Label>
-        <Input
-          id="username"
-          name="username"
-          required
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          className="h-11 bg-[#f7f3ea]"
-        />
-      </div>
       <div className="space-y-1.5">
         <Label htmlFor="password">Password</Label>
         <Input
@@ -118,9 +81,6 @@ export function LoginForm() {
       </div>
       <GateError state={state} />
       <Submit>Sign in</Submit>
-      <p className="text-xs leading-relaxed text-[#6d6458]">
-        A username only works after it has been created. The first one is chosen on the opening screen.
-      </p>
     </form>
   );
 }

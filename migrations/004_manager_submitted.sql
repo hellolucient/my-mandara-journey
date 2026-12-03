@@ -1,0 +1,1 @@
+alter table stories add column if not exists manager_submitted boolean not null default false;

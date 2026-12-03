@@ -45,6 +45,10 @@ export type Story = {
   narrative: string;
   photos: StoryPhoto[];
   events: StoryEvent[];
+  importFlags: string[];
+  narrativeIsDraft: boolean;
+  /** Spa-manager self-serve card (no quote placeholder on print). */
+  managerSubmitted?: boolean;
   updatedAt: string;
 };
 
@@ -66,6 +70,14 @@ export function blankEvent(kind: EventKind = "training"): StoryEvent {
     placeId: "",
     placeLabel: "",
   };
+}
+
+/** Timeline slots the card should render (omit empty editor placeholders). */
+export function cardTimelineEvents(events: StoryEvent[]): StoryEvent[] {
+  return events.filter(
+    (event) =>
+      event.title.trim() || event.detail.trim() || event.dateLabel.trim() || event.date.trim(),
+  );
 }
 
 export const KIND_LABEL: Record<EventKind, string> = {

@@ -132,12 +132,32 @@
   }
 }
 
+/** Story column: definite height + flex child so narrative clips (also used by measure-limit). */
+.card-story-box {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.card-story-box__scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .a5-sheet {
   width: 210mm;
   height: 148mm;
   overflow: hidden;
   background: #f4efe4;
   color: #1c3330;
+}
+
+.a5-sheet [data-card-identity],
+.a5-sheet [data-card-narrative],
+.a5-sheet blockquote {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .a5-sheet::after {
@@ -151,7 +171,7 @@
 
 @media screen {
   .a5-sheet {
-    box-shadow: 0 22px 50px rgba(70, 48, 24, 0.12);
+    box-shadow: none;
   }
 }
 
@@ -179,6 +199,10 @@
   .a5-sheet:last-of-type {
     break-after: auto;
     page-break-after: auto;
+  }
+  .print-page-break {
+    break-after: page;
+    page-break-after: always;
   }
   html,
   body,

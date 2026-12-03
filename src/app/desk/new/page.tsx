@@ -1,12 +1,10 @@
 import { StoryForm } from "@/components/story-form";
-import { getCurrentManager } from "@/lib/auth";
-import { redirect } from "next/navigation";
+import { getShowReviewNotes } from "@/lib/card-review";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewStoryPage() {
-  const manager = await getCurrentManager();
-  if (!manager) redirect("/");
+  const showReviewNotes = await getShowReviewNotes();
   return (
     <div>
       <p className="text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">New story card</p>
@@ -15,7 +13,7 @@ export default async function NewStoryPage() {
         initial={{
           name: "",
           role: "Therapist",
-          propertyName: manager.propertyName,
+          propertyName: "",
           locationLabel: "",
           placeId: "",
           sinceLabel: "",
@@ -24,7 +22,10 @@ export default async function NewStoryPage() {
           narrative: "",
           photos: [],
           events: [],
+          importFlags: [],
+          narrativeIsDraft: false,
         }}
+        showReviewNotes={showReviewNotes}
       />
     </div>
   );

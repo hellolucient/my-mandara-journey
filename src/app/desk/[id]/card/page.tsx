@@ -1,17 +1,16 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { CardDownloadActions } from "@/components/card-download-actions";
 import { PrintButton } from "@/components/print-button";
 import { StorySheets } from "@/components/story-card";
-import { getCurrentManager } from "@/lib/auth";
+import { getShowReviewNotes } from "@/lib/card-review";
 import { getStory } from "@/lib/stories";
 
 export const dynamic = "force-dynamic";
 
 export default async function CardPage({ params }: { params: Promise<{ id: string }> }) {
-  const manager = await getCurrentManager();
-  if (!manager) redirect("/");
   const { id } = await params;
-  const story = await getStory(id, manager.id);
+  const [story, showReviewNotes] = await Promise.all([getStory(id), getShowReviewNotes()]);
   if (!story) notFound();
 
   return (
@@ -21,11 +20,12 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
           <p className="text-[11px] tracking-[0.18em] text-[#6d6458] uppercase">A5 story card</p>
           <h1 className="font-display text-5xl text-[#1a3f36]">{story.name}</h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#5e6b64]">
-            One landscape A5 side for the wall: photographs, the name, the quote, the story, and the timeline. Print, choose A5 landscape, and turn on background graphics.
+            One landscape A5 side for the wall. Print with A5 landscape and background graphics on, or download PNG or PDF.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <PrintButton />
+          <CardDownloadActions storyId={story.id} fileName={story.name} />
           <Link
             href={`/desk/${story.id}`}
             className="inline-flex h-11 items-center rounded-full border border-[#d3c4ae] px-5 text-sm text-[#1e4038]"
@@ -34,7 +34,7 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
           </Link>
         </div>
       </div>
-      <StorySheets story={story} />
+      <StorySheets story={story} cardId={story.id} showReviewNotes={showReviewNotes} />
     </div>
   );
 }

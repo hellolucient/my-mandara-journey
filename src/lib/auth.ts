@@ -2,27 +2,32 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { sql } from "@/lib/db";
-import type { Manager } from "@/lib/types";
 
 const scryptAsync = promisify(scrypt);
 const COOKIE = "mandara_session";
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 
-type ManagerRow = {
+export const OWNER_STORY_ID = "00000000-0000-0000-0000-000000000001";
+
+const ENV_PASSWORD = process.env.MANDARA_OWNER_PASSWORD?.trim() ?? "";
+const ENV_HASH = process.env.MANDARA_OWNER_PASSWORD_HASH?.trim() ?? "";
+
+export type OwnerSession = {
   id: string;
-  username: string;
-  display_name: string;
-  property_name: string;
-  password_hash?: string;
+  label: string;
 };
 
-export function toManager(row: ManagerRow): Manager {
-  return {
-    id: row.id,
-    username: row.username,
-    displayName: row.display_name,
-    propertyName: row.property_name,
-  };
+async function configValue(key: string): Promise<string | null> {
+  const rows = await sql<{ value: string }>("select value from site_config where key = $1", [key]);
+  return rows[0]?.value ?? null;
+}
+
+async function setConfig(key: string, value: string): Promise<void> {
+  await sql(
+    `insert into site_config (key, value, updated_at) values ($1, $2, now())
+     on conflict (key) do update set value = $2, updated_at = now()`,
+    [key, value],
+  );
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -40,31 +45,57 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return timingSafeEqual(hash, expected);
 }
 
-export async function managerCount(): Promise<number> {
-  const rows = await sql<{ n: number | string }>("select count(*)::int as n from managers");
-  return Number(rows[0]?.n ?? 0);
+async function storedPasswordHash(): Promise<string | null> {
+  if (ENV_HASH) return ENV_HASH;
+  const fromDb = await configValue("owner_password_hash");
+  return fromDb;
 }
 
-export async function getCurrentManager(): Promise<Manager | null> {
+/** True when a password is configured (env or database). */
+export async function ownerPasswordConfigured(): Promise<boolean> {
+  if (ENV_PASSWORD || ENV_HASH) return true;
+  const hash = await configValue("owner_password_hash");
+  return Boolean(hash);
+}
+
+export async function verifyOwnerPassword(password: string): Promise<boolean> {
+  if (ENV_PASSWORD) {
+    if (password.length !== ENV_PASSWORD.length) return false;
+    return timingSafeEqual(Buffer.from(password), Buffer.from(ENV_PASSWORD));
+  }
+  const hash = await storedPasswordHash();
+  if (!hash) return false;
+  return verifyPassword(password, hash);
+}
+
+export async function setOwnerPassword(password: string): Promise<void> {
+  if (ENV_PASSWORD || ENV_HASH) {
+    throw new Error("Password is set by environment; change MANDARA_OWNER_PASSWORD on the host.");
+  }
+  if (password.length < 8) throw new Error("Use at least 8 characters.");
+  await setConfig("owner_password_hash", await hashPassword(password));
+}
+
+export async function getCurrentOwner(): Promise<OwnerSession | null> {
   const jar = await cookies();
   const sessionId = jar.get(COOKIE)?.value;
   if (!sessionId) return null;
-  const rows = await sql<ManagerRow>(
-    `select m.id, m.username, m.display_name, m.property_name
-     from sessions s
-     join managers m on m.id = s.manager_id
-     where s.id = $1 and s.expires_at > now()`,
+  const rows = await sql<{ id: string }>(
+    `select id from owner_sessions where id = $1 and expires_at > now()`,
     [sessionId],
   );
-  return rows[0] ? toManager(rows[0]) : null;
+  if (!rows[0]) return null;
+  return { id: rows[0].id, label: "Trent" };
 }
 
-export async function openSession(managerId: string): Promise<void> {
+/** @deprecated Use getCurrentOwner — kept for gradual refactors. */
+export async function getCurrentManager(): Promise<OwnerSession | null> {
+  return getCurrentOwner();
+}
+
+export async function openSession(): Promise<void> {
   const id = randomBytes(32).toString("hex");
-  await sql(
-    `insert into sessions (id, manager_id, expires_at) values ($1, $2, now() + interval '30 days')`,
-    [id, managerId],
-  );
+  await sql(`insert into owner_sessions (id, expires_at) values ($1, now() + interval '30 days')`, [id]);
   const jar = await cookies();
   jar.set(COOKIE, id, {
     httpOnly: true,
@@ -79,20 +110,18 @@ export async function clearSession(): Promise<void> {
   const jar = await cookies();
   const sessionId = jar.get(COOKIE)?.value;
   if (sessionId) {
-    await sql("delete from sessions where id = $1", [sessionId]);
+    await sql("delete from owner_sessions where id = $1", [sessionId]);
   }
   jar.delete({ name: COOKIE, path: "/" });
 }
 
-export async function findManagerByUsername(username: string): Promise<
-  (Manager & { passwordHash: string }) | null
-> {
-  const rows = await sql<ManagerRow>(
-    `select id, username, display_name, property_name, password_hash
-     from managers where username = $1`,
-    [username],
-  );
-  const row = rows[0];
-  if (!row?.password_hash) return null;
-  return { ...toManager(row), passwordHash: row.password_hash };
+export async function ownerStoryManagerId(): Promise<string> {
+  const fromDb = await configValue("owner_id");
+  return fromDb ?? OWNER_STORY_ID;
+}
+
+/** Legacy manager table count — used only to block old multi-desk setup. */
+export async function managerCount(): Promise<number> {
+  const rows = await sql<{ n: number | string }>("select count(*)::int as n from managers");
+  return Number(rows[0]?.n ?? 0);
 }
