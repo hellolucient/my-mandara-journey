@@ -83,7 +83,8 @@ async function newStyledPage(viewport = { width: 1440, height: 1100 }) {
 }
 
 async function gotoStyled(page, path) {
-  const res = await page.goto(`${base}${path}`, { waitUntil: "networkidle", timeout: 120_000 });
+  const waitUntil = base.includes("127.0.0.1") || base.includes("localhost") ? "load" : "networkidle";
+  const res = await page.goto(`${base}${path}`, { waitUntil, timeout: 120_000 });
   if (!res || !res.ok()) {
     throw new Error(`Failed to load ${path}: ${res?.status()}`);
   }
@@ -269,8 +270,9 @@ async function captureParagraphsCardFull() {
     if (!el) return { ok: false };
     const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value")?.set;
     let text = el.value;
-    for (let i = 0; i < 120; i++) {
-      const next = `${text}\n\n\n\n\n\n\n\n`;
+    const bit = "Grateful for every guest we welcome.\n\n";
+    for (let i = 0; i < 400; i++) {
+      const next = text + bit;
       setter?.call(el, next);
       el.dispatchEvent(new Event("input", { bubbles: true }));
       text = el.value;
