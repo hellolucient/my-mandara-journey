@@ -226,7 +226,7 @@ export function ManagerStoryForm({
   }
 
   return (
-    <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,40rem)_minmax(18rem,1fr)]">
+    <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,36rem)_794px]">
       <form action={action} className="space-y-8">
         {initial.id ? <input type="hidden" name="id" value={initial.id} /> : null}
         <input type="hidden" name="photos" value={JSON.stringify(photos)} />
@@ -457,7 +457,7 @@ export function ManagerStoryForm({
         </div>
       </form>
 
-      <aside className="sticky top-6 space-y-4">
+      <aside className="sticky top-6 w-full min-w-0 space-y-4 xl:w-[794px] xl:shrink-0">
         <div className="flex flex-wrap items-center gap-2">
           <ManagerCardStatusBadge story={preview} />
           {initial.id ? (

@@ -107,11 +107,11 @@ try {
 
   await fileInput.setInputFiles(putri1);
   await page.waitForTimeout(1200);
-  const prev1 = await shot(page, "07-preview-1-photo", page.locator("aside"));
+  const prev1 = await shot(page, "07-preview-1-photo", page.locator("aside .sheet-frame"));
 
   await fileInput.setInputFiles([p1, p2]);
   await page.waitForTimeout(1200);
-  const prev2 = await shot(page, "08-preview-2-photos", page.locator("aside"));
+  const prev2 = await shot(page, "08-preview-2-photos", page.locator("aside .sheet-frame"));
 
   await page.getByRole("button", { name: /^save$/i }).click();
   await page.waitForURL(/\/portal\/cards\/(?!new)[^/?#]+/, { timeout: 60000 });

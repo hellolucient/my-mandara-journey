@@ -6,6 +6,7 @@ import { MANDARA_CLOUD_ASPECT, MANDARA_CLOUD_IMAGE, STORY_CARD_CHAR_LIMIT_B, CAR
 import {
   B_HEADER_MM,
   B_IDENTITY_BLOCK_MM,
+  B_IDENTITY_BLOCK_MM_MANAGER_GOAL,
   B_LEFT_COL_MM,
   B_SHEET_BODY_MM,
   B_MAX_PHOTOS,
@@ -19,19 +20,15 @@ import { managerGoalDetail } from "@/lib/manager-goal";
 import { isManagerPortalStory } from "@/lib/manager-story-validate";
 import { formatSince, type Story, type StoryPhoto } from "@/lib/types";
 
-const quoteClampManagerStyle = {
-  display: "-webkit-box",
-  WebkitBoxOrient: "vertical" as const,
-  WebkitLineClamp: 2,
-  overflow: "hidden",
-};
-
 const quoteClampOwnerStyle = {
   display: "-webkit-box",
   WebkitBoxOrient: "vertical" as const,
   WebkitLineClamp: 3,
   overflow: "hidden",
 };
+
+/** Two lines at 18px / 1.38 — reserves space so goal line does not overlap the quote. */
+const managerQuoteMinHeight = "calc(2 * 1.38 * 18px)";
 
 function PhotoFrame({ photo }: { photo: StoryPhoto }) {
   return (
@@ -180,17 +177,13 @@ export function CardFrontB({
   const goalDetail = managerGoalDetail(story.events);
   const showManagerShell = managerCard || isManagerPortalStory(story);
   const narrative = story.narrative.trim();
-  const quoteClampStyle =
-    showManagerShell && goalDetail
-      ? { display: "-webkit-box" as const, WebkitBoxOrient: "vertical" as const, WebkitLineClamp: 1, overflow: "hidden" }
-      : showManagerShell
-        ? quoteClampManagerStyle
-        : quoteClampOwnerStyle;
   const reviewOn = showReviewNotes && !sample && !showManagerShell;
   const reviewRowMm = reviewOn ? B_REVIEW_ROW_MM : 0;
   const mainRowMm = B_SHEET_BODY_MM - B_HEADER_MM - reviewRowMm;
+  const identityBlockMm =
+    showManagerShell && goalDetail ? B_IDENTITY_BLOCK_MM_MANAGER_GOAL : B_IDENTITY_BLOCK_MM;
   const photos = story.photos.slice(0, B_MAX_PHOTOS);
-  const storyMm = bStoryBoxHeightMm(reviewRowMm);
+  const storyMm = bStoryBoxHeightMm(reviewRowMm, identityBlockMm);
 
   return (
     <article
@@ -224,13 +217,13 @@ export function CardFrontB({
 
         <div className="flex min-h-0 min-w-0 flex-col overflow-hidden text-center">
           <div
-            className="grid shrink-0 overflow-hidden px-[1mm] pt-1"
+            className="grid shrink-0 gap-y-1 overflow-hidden px-[1mm] pt-1"
             style={{
-              height: `${B_IDENTITY_BLOCK_MM}mm`,
+              height: `${identityBlockMm}mm`,
               gridTemplateRows:
                 showManagerShell && goalDetail
-                  ? "auto auto auto minmax(0,1fr) auto"
-                  : "auto auto auto minmax(0,1fr)",
+                  ? "auto auto auto minmax(0, 2fr) auto"
+                  : "auto auto auto minmax(0, 1fr)",
             }}
             data-card-identity
           >
@@ -243,25 +236,27 @@ export function CardFrontB({
             <p className="font-serif mt-0.5 line-clamp-1 text-[13px] text-[#8a623c] italic">
               {since ? `With Mandara since ${since}` : "\u00a0"}
             </p>
-            <div className="mt-1 min-h-0 overflow-hidden">
-              {quote ? (
-                <blockquote
-                  className="font-serif break-words text-[18px] leading-snug font-semibold text-[#1e4038] italic"
-                  style={quoteClampStyle}
-                >
-                  “{quote}”
-                </blockquote>
-              ) : showManagerShell ? null : (
-                <p
-                  className="font-serif text-[18px] font-semibold text-[#7a6d5e] italic"
-                  style={quoteClampOwnerStyle}
-                >
-                  {CARD_QUOTE_PLACEHOLDER}
-                </p>
-              )}
-            </div>
+            {quote ? (
+              <p
+                className={`m-0 px-0.5 font-serif text-[18px] font-semibold leading-[1.38] text-[#1e4038] italic ${
+                  showManagerShell
+                    ? "line-clamp-2 min-h-0 break-words text-pretty"
+                    : "line-clamp-3 break-words"
+                }`}
+                style={showManagerShell && goalDetail ? { minHeight: managerQuoteMinHeight } : undefined}
+              >
+                &ldquo;{quote}&rdquo;
+              </p>
+            ) : showManagerShell ? null : (
+              <p
+                className="m-0 line-clamp-3 break-words font-serif text-[18px] font-semibold text-[#7a6d5e] italic"
+                style={quoteClampOwnerStyle}
+              >
+                {CARD_QUOTE_PLACEHOLDER}
+              </p>
+            )}
             {showManagerShell && goalDetail ? (
-              <p className="mt-0.5 line-clamp-1 break-words font-serif text-[12px] leading-snug text-[#5e6b64] italic">
+              <p className="mt-2 line-clamp-1 break-words px-0.5 font-serif text-[12px] leading-[1.35] text-[#5e6b64] italic">
                 {goalDetail}
               </p>
             ) : null}
