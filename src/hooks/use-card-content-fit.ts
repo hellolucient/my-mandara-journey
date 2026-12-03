@@ -12,6 +12,7 @@ import {
 const EMPTY_FIT: CardContentFit = {
   storyOverflow: false,
   quoteOverflow: false,
+  storySlackPx: null,
 };
 
 export function useCardContentFit(

@@ -25,8 +25,9 @@ import { ManagerCardStatusBadge } from "@/components/manager-card-status-badge";
 import { FieldCharCounter } from "@/components/field-char-counter";
 import { LimitedInput } from "@/components/limited-input";
 import { LimitedTextarea } from "@/components/limited-textarea";
+import { StoryNarrativeField } from "@/components/story-narrative-field";
 import { SheetScaler } from "@/components/sheet-scaler";
-import { clipToCharLimit } from "@/lib/field-char-limit";
+import { useStoryNarrativeLimit } from "@/hooks/use-story-narrative-limit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -133,14 +134,24 @@ export function ManagerStoryForm({
   const [pronoun, setPronoun] = useState<Pronoun>(initial.pronoun);
   const [quote, setQuote] = useState(initial.quote);
   const [goalDetail, setGoalDetail] = useState(managerGoalDetail(initial.events));
-  const [narrative, setNarrative] = useState(() => clipToCharLimit(initial.narrative, MANAGER_STORY_CHAR_LIMIT));
   const [photos, setPhotos] = useState(initial.photos);
   const [photoError, setPhotoError] = useState("");
+  const previewCardRef = useRef<HTMLDivElement>(null);
 
   const goalEventId =
     initial.events.find((e) => e.kind === "achievement")?.id ??
     initial.events.find((e) => e.detail.trim())?.id ??
     "";
+
+  const measureSalt = `${quote}|${goalDetail}|${photos.map((p) => p.src.slice(0, 12)).join(",")}|${name}`;
+  const {
+    narrative,
+    applyRawValue,
+    mergeFromEditor,
+    cardFull,
+    storyFitSlackPx,
+    consumeCaret,
+  } = useStoryNarrativeLimit(initial.narrative, MANAGER_STORY_CHAR_LIMIT, previewCardRef, measureSalt);
 
   const missing = useMemo(
     () =>
@@ -156,7 +167,6 @@ export function ManagerStoryForm({
   );
 
   const fieldsComplete = missing.length === 0;
-  const previewCardRef = useRef<HTMLDivElement>(null);
   const complete = fieldsComplete;
 
   const preview = useMemo<Story>(
@@ -395,19 +405,19 @@ export function ManagerStoryForm({
 
         <section className="space-y-3">
           <MotionHeader title="Story" hint="Fills the right column on layout B." />
-          <LimitedTextarea
+          <StoryNarrativeField
             name="narrative"
-            value={narrative}
+            narrative={narrative}
             maxChars={MANAGER_STORY_CHAR_LIMIT}
-            onValueChange={setNarrative}
+            cardFull={cardFull}
+            storyFitSlackPx={storyFitSlackPx}
+            onApplyRaw={applyRawValue}
+            onMerge={mergeFromEditor}
+            consumeCaret={consumeCaret}
+            counterVerify
             rows={12}
             data-verify-story-field
             className={`min-h-48 bg-[#f7f3ea] text-base leading-relaxed [overflow-wrap:anywhere] ${fieldHighlight(missing, "narrative")}`}
-          />
-          <FieldCharCounter
-            length={narrative.length}
-            max={MANAGER_STORY_CHAR_LIMIT}
-            data-verify-editor-story-counter
           />
           <ReqLabel missing={missing} field="narrative" className="text-xs" />
         </section>

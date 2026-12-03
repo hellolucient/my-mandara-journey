@@ -38,6 +38,12 @@ function proseNarrative(charCount: number): string {
   return prose.slice(0, charCount);
 }
 
+const PARA_SENTENCE =
+  "I joined Mandara in 2017 as a Spa Therapist, and today I am grateful for every lesson along the way.";
+function paragraphNarrative(paragraphs: number): string {
+  return Array.from({ length: paragraphs }, () => PARA_SENTENCE).join("\n\n");
+}
+
 const zoomStoryBase: Omit<Story, "id" | "name" | "photos"> = {
   managerId: "",
   role: "Therapist",
@@ -124,10 +130,20 @@ function builtInCase(caseId: string | null): Story | null {
   if (caseId === "paste-test") {
     return { ...storyWithProse("paste-test", "Paste test", 0), narrative: "" };
   }
+  if (caseId === "paragraphs-blanks") {
+    return {
+      ...zoomStoryBase,
+      id: "paragraphs-blanks",
+      name: "Paragraphs + blanks",
+      quote: TRENT_QUOTE,
+      narrative: paragraphNarrative(3),
+      photos: trentPhotos(),
+    };
+  }
   if (caseId === "trent-frames") {
     return {
       ...zoomStoryBase,
-      id: "trent-frames",
+      id: "verify-frames",
       name: "Photo frame shapes",
       quote: TRENT_QUOTE,
       narrative: proseNarrative(400),

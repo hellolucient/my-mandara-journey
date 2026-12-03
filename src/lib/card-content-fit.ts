@@ -9,6 +9,8 @@ function overflows(scrollEl: HTMLElement, contentEl: HTMLElement): boolean {
 export type CardContentFit = {
   storyOverflow: boolean;
   quoteOverflow: boolean;
+  /** Remaining vertical room in the story box (px); negative when overflowing. */
+  storySlackPx: number | null;
 };
 
 /** Resolve the printable card sheet inside a preview wrapper or export root. */
@@ -18,17 +20,23 @@ export function cardMeasureSheet(root: HTMLElement | null): HTMLElement | null {
   return root.querySelector<HTMLElement>("[data-card-ready]");
 }
 
+function measureStorySlack(storyScroll: HTMLElement | null, narrative: HTMLElement | null): number | null {
+  if (!storyScroll || !narrative) return null;
+  return storyScroll.clientHeight - narrative.scrollHeight;
+}
+
 export function measureCardContentFit(root: HTMLElement | null): CardContentFit {
   const sheet = cardMeasureSheet(root);
   if (!sheet) {
-    return { storyOverflow: false, quoteOverflow: false };
+    return { storyOverflow: false, quoteOverflow: false, storySlackPx: null };
   }
 
   const storyScroll = sheet.querySelector<HTMLElement>(".card-story-box__scroll");
   const narrative = sheet.querySelector<HTMLElement>("[data-card-narrative]");
 
+  const storySlackPx = measureStorySlack(storyScroll, narrative);
   const storyOverflow =
-    storyScroll && narrative ? overflows(storyScroll, narrative) : false;
+    storySlackPx !== null ? storySlackPx < -CARD_FIT_EPS_PX : storyScroll && narrative ? overflows(storyScroll, narrative) : false;
 
   let quoteOverflow = false;
   const identity = sheet.querySelector<HTMLElement>("[data-card-identity]");
@@ -41,7 +49,7 @@ export function measureCardContentFit(root: HTMLElement | null): CardContentFit 
     }
   }
 
-  return { storyOverflow, quoteOverflow };
+  return { storyOverflow, quoteOverflow, storySlackPx };
 }
 
 export function cardContentFits(fit: CardContentFit): boolean {
@@ -81,7 +89,7 @@ export async function prepareCardForMeasure(sheet: HTMLElement): Promise<void> {
 export async function measureCardContentFitWhenReady(root: HTMLElement | null): Promise<CardContentFit> {
   const sheet = cardMeasureSheet(root);
   if (!sheet) {
-    return { storyOverflow: false, quoteOverflow: false };
+    return { storyOverflow: false, quoteOverflow: false, storySlackPx: null };
   }
   await prepareCardForMeasure(sheet);
   return measureCardContentFit(sheet);

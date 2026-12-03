@@ -1,0 +1,70 @@
+"use client";
+
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCardContentFit } from "@/hooks/use-card-content-fit";
+import { mergeNarrativeEdit, prepareNarrativeForCard } from "@/lib/narrative-normalize";
+
+export function useStoryNarrativeLimit(
+  initial: string,
+  maxChars: number,
+  previewRef: RefObject<HTMLElement | null>,
+  /** Other preview fields that change story box height */
+  measureSalt: string,
+) {
+  const [narrative, setNarrative] = useState(() => prepareNarrativeForCard(initial, maxChars));
+  const lastFitting = useRef(narrative);
+  const [cardFull, setCardFull] = useState(false);
+  const caretAfterRevert = useRef<number | null>(null);
+
+  const contentFit = useCardContentFit(previewRef, `${measureSalt}|${narrative.length}|${narrative.slice(-8)}`);
+
+  useLayoutEffect(() => {
+    if (contentFit.storyOverflow) {
+      if (narrative !== lastFitting.current) {
+        setNarrative(lastFitting.current);
+        caretAfterRevert.current = lastFitting.current.length;
+      }
+      setCardFull(true);
+    } else {
+      lastFitting.current = narrative;
+      setCardFull(false);
+    }
+  }, [contentFit.storyOverflow, narrative]);
+
+  const applyRawValue = useCallback(
+    (raw: string, caret?: number) => {
+      const next = prepareNarrativeForCard(raw, maxChars);
+      if (caret !== undefined) {
+        caretAfterRevert.current = Math.min(caret, next.length);
+      }
+      setNarrative(next);
+    },
+    [maxChars],
+  );
+
+  const mergeFromEditor = useCallback(
+    (insert: string, selectionStart: number, selectionEnd: number) => {
+      const { text, caret } = mergeNarrativeEdit(narrative, insert, selectionStart, selectionEnd, maxChars);
+      caretAfterRevert.current = caret;
+      setNarrative(text);
+    },
+    [maxChars, narrative],
+  );
+
+  const consumeCaret = useCallback(() => {
+    const c = caretAfterRevert.current;
+    caretAfterRevert.current = null;
+    return c;
+  }, []);
+
+  return {
+    narrative,
+    applyRawValue,
+    mergeFromEditor,
+    cardFull,
+    storyFitSlackPx: contentFit.storySlackPx,
+    contentFit,
+    consumeCaret,
+    fitsCardStory: !contentFit.storyOverflow,
+  };
+}
