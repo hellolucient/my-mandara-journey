@@ -32,7 +32,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${outfit.variable} ${fraunces.variable} ${sourceSerif.variable} antialiased`}>
+      <body
+        className={`${outfit.variable} ${fraunces.variable} ${sourceSerif.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
+      >
         {children}
       </body>
     </html>
