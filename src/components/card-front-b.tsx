@@ -224,8 +224,14 @@ export function CardFrontB({
 
         <div className="flex min-h-0 min-w-0 flex-col overflow-hidden text-center">
           <div
-            className="grid shrink-0 grid-rows-[auto_auto_auto_1fr] overflow-hidden px-[1mm] pt-1"
-            style={{ height: `${B_IDENTITY_BLOCK_MM}mm` }}
+            className="grid shrink-0 overflow-hidden px-[1mm] pt-1"
+            style={{
+              height: `${B_IDENTITY_BLOCK_MM}mm`,
+              gridTemplateRows:
+                showManagerShell && goalDetail
+                  ? "auto auto auto minmax(0,1fr) auto"
+                  : "auto auto auto minmax(0,1fr)",
+            }}
             data-card-identity
           >
             <h2 className="line-clamp-1 break-words font-display text-[2.15rem] leading-none text-[#1a3f36]">
@@ -237,7 +243,7 @@ export function CardFrontB({
             <p className="font-serif mt-0.5 line-clamp-1 text-[13px] text-[#8a623c] italic">
               {since ? `With Mandara since ${since}` : "\u00a0"}
             </p>
-            <div className="mt-1.5 flex min-h-0 flex-col gap-0.5 overflow-hidden">
+            <div className="mt-1 min-h-0 overflow-hidden">
               {quote ? (
                 <blockquote
                   className="font-serif break-words text-[18px] leading-snug font-semibold text-[#1e4038] italic"
@@ -253,12 +259,12 @@ export function CardFrontB({
                   {CARD_QUOTE_PLACEHOLDER}
                 </p>
               )}
-              {showManagerShell && goalDetail ? (
-                <p className="line-clamp-1 break-words font-serif text-[12px] leading-snug text-[#5e6b64] italic">
-                  {goalDetail}
-                </p>
-              ) : null}
             </div>
+            {showManagerShell && goalDetail ? (
+              <p className="mt-0.5 line-clamp-1 break-words font-serif text-[12px] leading-snug text-[#5e6b64] italic">
+                {goalDetail}
+              </p>
+            ) : null}
           </div>
 
           <CardStoryBox
