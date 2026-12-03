@@ -31,20 +31,42 @@ const dinda = fixtures.dinda;
 const photoPath = (rel) => path.join("public", rel.replace(/^\//, ""));
 
 async function managerLogin(page) {
-  await page.goto(urlWithShare("/portal/login"), { waitUntil: "networkidle" });
   for (const pw of PASSWORDS) {
     await page.goto(urlWithShare("/portal/login"), { waitUntil: "domcontentloaded" });
     await page.fill("#username", MANAGER_USER);
     await page.fill("#password", pw);
     try {
       await Promise.all([
-        page.waitForURL(/\/portal\/(cards|change-password)/, { timeout: 20000 }),
+        page.waitForURL(/\/portal\/(cards|change-password|recovery-codes)/, { timeout: 25000 }),
         page.getByRole("button", { name: /sign in/i }).click(),
       ]);
-      if (!page.url().includes("change-password")) return;
     } catch {
-      /* try next */
+      continue;
     }
+    if (page.url().includes("change-password")) {
+      const init = PASSWORDS.includes("Trent-Preview-Hakuraa-9") ? "Trent-Preview-Hakuraa-9" : pw;
+      await page.fill("#currentPassword", init);
+      await page.fill("#newPassword", "Manager-Capture-2025!");
+      await page.fill("#confirmPassword", "Manager-Capture-2025!");
+      await Promise.all([
+        page.waitForURL(/\/portal\/(recovery-codes|cards)/, { timeout: 25000 }),
+        page.getByRole("button", { name: /save password/i }).click(),
+      ]);
+      if (page.url().includes("recovery-codes")) {
+        await Promise.all([
+          page.waitForURL(/\/portal\/cards/, { timeout: 15000 }),
+          page.getByRole("button", { name: /saved these codes/i }).click(),
+        ]);
+      }
+      return;
+    }
+    if (page.url().includes("recovery-codes")) {
+      await Promise.all([
+        page.waitForURL(/\/portal\/cards/, { timeout: 15000 }),
+        page.getByRole("button", { name: /saved these codes/i }).click(),
+      ]);
+    }
+    if (page.url().includes("/portal/cards")) return;
   }
   throw new Error("Manager login failed");
 }
