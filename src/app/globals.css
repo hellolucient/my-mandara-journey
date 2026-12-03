@@ -153,6 +153,13 @@
   color: #1c3330;
 }
 
+.a5-sheet [data-card-identity],
+.a5-sheet [data-card-narrative],
+.a5-sheet blockquote {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .a5-sheet::after {
   content: "";
   position: absolute;

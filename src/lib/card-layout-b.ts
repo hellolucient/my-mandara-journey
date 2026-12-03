@@ -15,6 +15,7 @@ export const B_MAX_PHOTOS = 2;
 /** Max height for photos in the left column (consistent across cards). */
 export const B_PHOTO_MAX_MM = 34;
 
-export function bStoryBoxHeightMm(): number {
-  return B_MAIN_ROW_MM - B_IDENTITY_BLOCK_MM;
+export function bStoryBoxHeightMm(reviewRowMm: number = B_REVIEW_ROW_MM): number {
+  const mainRowMm = B_SHEET_BODY_MM - B_HEADER_MM - reviewRowMm;
+  return mainRowMm - B_IDENTITY_BLOCK_MM;
 }

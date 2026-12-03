@@ -28,7 +28,7 @@ export function CardStoryBox({
     >
       <div className="card-story-box__scroll">
         <div
-          className="font-serif space-y-1.5 text-left text-[13px] leading-[1.38] text-[#243833]"
+          className="font-serif space-y-1.5 text-left text-[13px] leading-[1.38] break-words text-[#243833]"
           data-card-narrative
         >
           {paragraphs.length === 0 ? null : paragraphs.map((paragraph, index) => (

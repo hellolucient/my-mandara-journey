@@ -62,8 +62,9 @@ function cleanImportFlags(value: unknown): string[] {
 function cleanSource(value: unknown): string {
   if (typeof value !== "string") return "";
   const sample = /^\/sample\/[a-z0-9-]+\.svg$/.test(value);
+  const fixture = /^\/fixtures\/[a-z0-9./_-]+\.(jpe?g|png|webp)$/i.test(value);
   const upload = value.startsWith("data:image/jpeg;base64,") || value.startsWith("data:image/png;base64,");
-  if (!sample && !upload) return "";
+  if (!sample && !fixture && !upload) return "";
   if (upload && value.length > 1_400_000) return "";
   return value;
 }

@@ -7,7 +7,7 @@ import {
   B_HEADER_MM,
   B_IDENTITY_BLOCK_MM,
   B_LEFT_COL_MM,
-  B_MAIN_ROW_MM,
+  B_SHEET_BODY_MM,
   B_MAX_PHOTOS,
   B_PHOTO_MAX_MM,
   B_REVIEW_ROW_MM,
@@ -180,15 +180,17 @@ export function CardFrontB({
   const goalDetail = managerGoalDetail(story.events);
   const showManagerShell = managerCard || isManagerPortalStory(story);
   const narrative = story.narrative.trim();
-  const reviewOn = showReviewNotes && !sample;
+  const reviewOn = showReviewNotes && !sample && !showManagerShell;
+  const reviewRowMm = reviewOn ? B_REVIEW_ROW_MM : 0;
+  const mainRowMm = B_SHEET_BODY_MM - B_HEADER_MM - reviewRowMm;
   const photos = story.photos.slice(0, B_MAX_PHOTOS);
-  const storyMm = bStoryBoxHeightMm();
+  const storyMm = bStoryBoxHeightMm(reviewRowMm);
 
   return (
     <article
       className="a5-sheet relative grid h-[148mm] min-h-[148mm] overflow-hidden px-[5.5mm] pt-[2.5mm] pb-[4mm] text-[#1c3330]"
       style={{
-        gridTemplateRows: `${B_HEADER_MM}mm ${B_REVIEW_ROW_MM}mm ${B_MAIN_ROW_MM}mm`,
+        gridTemplateRows: `${B_HEADER_MM}mm ${reviewRowMm}mm ${mainRowMm}mm`,
       }}
       data-card-ready="1"
       data-card-layout="B"
@@ -220,8 +222,10 @@ export function CardFrontB({
             style={{ height: `${B_IDENTITY_BLOCK_MM}mm` }}
             data-card-identity
           >
-            <h2 className="line-clamp-1 font-display text-[2.15rem] leading-none text-[#1a3f36]">{name}</h2>
-            <p className="mt-1 line-clamp-1 text-[12px] tracking-[0.16em] text-[#3d4f48] uppercase">
+            <h2 className="line-clamp-1 break-words font-display text-[2.15rem] leading-none text-[#1a3f36]">
+              {name}
+            </h2>
+            <p className="mt-1 line-clamp-1 break-words text-[12px] tracking-[0.16em] text-[#3d4f48] uppercase">
               {meta || "\u00a0"}
             </p>
             <p className="font-serif mt-0.5 line-clamp-1 text-[13px] text-[#8a623c] italic">
@@ -230,10 +234,10 @@ export function CardFrontB({
             <div className="mt-1.5 flex min-h-0 flex-col gap-0.5 overflow-hidden">
               {quote ? (
                 <blockquote
-                  className="font-serif text-[18px] leading-snug font-semibold text-[#1e4038] italic"
+                  className="font-serif break-words text-[18px] leading-snug font-semibold text-[#1e4038] italic"
                   style={showManagerShell ? quoteClampManagerStyle : quoteClampOwnerStyle}
                 >
-                  “{quote}
+                  “{quote}”
                 </blockquote>
               ) : showManagerShell ? null : (
                 <p
@@ -244,7 +248,7 @@ export function CardFrontB({
                 </p>
               )}
               {showManagerShell && goalDetail ? (
-                <p className="line-clamp-1 font-serif text-[12px] leading-snug text-[#5e6b64] italic">
+                <p className="line-clamp-1 break-words font-serif text-[12px] leading-snug text-[#5e6b64] italic">
                   {goalDetail}
                 </p>
               ) : null}

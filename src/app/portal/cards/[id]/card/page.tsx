@@ -4,7 +4,6 @@ import { CardDownloadActions } from "@/components/card-download-actions";
 import { ManagerCardStatusBadge } from "@/components/manager-card-status-badge";
 import { PrintButton } from "@/components/print-button";
 import { StorySheets } from "@/components/story-card";
-import { getShowReviewNotes } from "@/lib/card-review";
 import { requireSpaManagerReady } from "@/lib/manager-auth";
 import { isManagerPortalStory, managerCardIsComplete } from "@/lib/manager-story-validate";
 import { getStoryForManager } from "@/lib/stories";
@@ -14,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function PortalCardViewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const manager = await requireSpaManagerReady();
-  const [story, showReviewNotes] = await Promise.all([getStoryForManager(id, manager.id), getShowReviewNotes()]);
+  const story = await getStoryForManager(id, manager.id);
   if (!story || !isManagerPortalStory(story)) notFound();
 
   const exportEnabled = managerCardIsComplete(story);
@@ -45,7 +44,7 @@ export default async function PortalCardViewPage({ params }: { params: Promise<{
           </Link>
         </div>
       </div>
-      <StorySheets story={story} cardId={story.id} showReviewNotes={showReviewNotes} managerCard />
+      <StorySheets story={story} cardId={story.id} showReviewNotes={false} managerCard />
     </div>
   );
 }
