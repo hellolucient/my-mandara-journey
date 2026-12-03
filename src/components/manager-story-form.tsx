@@ -410,12 +410,27 @@ export function ManagerStoryForm({
             rows={12}
             className={`min-h-48 bg-[#f7f3ea] text-base leading-relaxed [overflow-wrap:anywhere] ${fieldHighlight(missing, "narrative")}`}
           />
-          <p className={`text-xs ${contentFit.storyOverflow ? "font-medium text-[#b33a12]" : "text-[#7a6d5e]"}`}>
+          <p
+            data-verify-editor-story-counter
+            data-story-overflow={contentFit.storyOverflow ? "1" : "0"}
+            className={`text-xs ${contentFit.storyOverflow ? "font-medium text-[#b33a12]" : "text-[#7a6d5e]"}`}
+          >
             {narrative.length.toLocaleString("en-US")} characters
             {contentFit.storyOverflow ? (
-              <span className="ml-2">— too long for the card (safe guide ≈ {STORY_CARD_CHAR_LIMIT_B.toLocaleString("en-US")})</span>
+              <span className="ml-2">
+                — too long for the card
+                {narrative.length <= STORY_CARD_CHAR_LIMIT_B ? " (preview measurement)" : ""}
+                {narrative.length > STORY_CARD_CHAR_LIMIT_B
+                  ? ` (over ${STORY_CARD_CHAR_LIMIT_B.toLocaleString("en-US")} char guide)`
+                  : ""}
+              </span>
             ) : (
-              <span className="ml-2 text-[#7a6d5e]">· fits the preview</span>
+              <span className="ml-2 text-[#3d6b5c]">
+                · fits the card preview
+                {narrative.length > STORY_CARD_CHAR_LIMIT_B
+                  ? ` (above ${STORY_CARD_CHAR_LIMIT_B.toLocaleString("en-US")} char guide — DOM still fits)`
+                  : ""}
+              </span>
             )}
             <ReqLabel missing={missing} field="narrative" className="ml-2" />
           </p>

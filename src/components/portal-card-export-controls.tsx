@@ -4,7 +4,8 @@ import { useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { CardDownloadActions } from "@/components/card-download-actions";
 import { PrintButton } from "@/components/print-button";
-import { cardContentFits, measureCardContentFit } from "@/lib/card-content-fit";
+import { cardContentFits, measureCardContentFitWhenReady } from "@/lib/card-content-fit";
+
 export function PortalCardExportControls({
   storyId,
   storyName,
@@ -22,16 +23,21 @@ export function PortalCardExportControls({
     const node = document.getElementById(`card-export-${storyId}`);
     if (!node) return;
 
+    let cancelled = false;
+
     const measure = () => {
-      void document.fonts?.ready.then(() => {
-        setFitsCard(cardContentFits(measureCardContentFit(node)));
+      void measureCardContentFitWhenReady(node).then((fit) => {
+        if (!cancelled) setFitsCard(cardContentFits(fit));
       });
     };
 
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(node);
-    return () => ro.disconnect();
+    return () => {
+      cancelled = true;
+      ro.disconnect();
+    };
   }, [storyId, storyName]);
 
   const exportEnabled = fieldsComplete && fitsCard;

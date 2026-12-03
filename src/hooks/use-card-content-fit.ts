@@ -1,12 +1,17 @@
 "use client";
 
 import { useLayoutEffect, useState, type RefObject } from "react";
-import { cardContentFits, measureCardContentFit, type CardContentFit } from "@/lib/card-content-fit";
+import {
+  cardContentFits,
+  cardMeasureSheet,
+  measureCardContentFit,
+  prepareCardForMeasure,
+  type CardContentFit,
+} from "@/lib/card-content-fit";
 
 const EMPTY_FIT: CardContentFit = {
   storyOverflow: false,
   quoteOverflow: false,
-  identityOverflow: false,
 };
 
 export function useCardContentFit(
@@ -18,17 +23,17 @@ export function useCardContentFit(
 
   useLayoutEffect(() => {
     const root = sheetRef.current;
-    const sheet =
-      root?.matches?.("[data-card-ready]") === true
-        ? root
-        : root?.querySelector<HTMLElement>(".a5-sheet, [data-card-ready]");
+    const sheet = cardMeasureSheet(root);
     if (!sheet) {
       setFit(EMPTY_FIT);
       return;
     }
 
+    let cancelled = false;
+
     const measure = () => {
-      void document.fonts?.ready.then(() => {
+      void prepareCardForMeasure(sheet).then(() => {
+        if (cancelled) return;
         setFit(measureCardContentFit(sheet));
       });
     };
@@ -40,8 +45,14 @@ export function useCardContentFit(
     if (narrative) ro.observe(narrative);
     const identity = sheet.querySelector("[data-card-identity]");
     if (identity) ro.observe(identity);
+    for (const frame of sheet.querySelectorAll("[data-card-photo-frame]")) {
+      ro.observe(frame);
+    }
 
-    return () => ro.disconnect();
+    return () => {
+      cancelled = true;
+      ro.disconnect();
+    };
   }, [sheetRef, version]);
 
   return { ...fit, fits: cardContentFits(fit) };

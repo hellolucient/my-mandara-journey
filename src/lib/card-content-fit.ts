@@ -1,44 +1,88 @@
 /** DOM measurements for whether card text overflows its allotted box (fonts must be loaded). */
 
-const OVERFLOW_EPS_PX = 2;
+export const CARD_FIT_EPS_PX = 2;
 
 function overflows(scrollEl: HTMLElement, contentEl: HTMLElement): boolean {
-  return contentEl.scrollHeight > scrollEl.clientHeight + OVERFLOW_EPS_PX;
+  return contentEl.scrollHeight > scrollEl.clientHeight + CARD_FIT_EPS_PX;
 }
 
 export type CardContentFit = {
   storyOverflow: boolean;
   quoteOverflow: boolean;
-  identityOverflow: boolean;
 };
 
-export function measureCardContentFit(sheet: HTMLElement | null): CardContentFit {
+/** Resolve the printable card sheet inside a preview wrapper or export root. */
+export function cardMeasureSheet(root: HTMLElement | null): HTMLElement | null {
+  if (!root) return null;
+  if (root.matches("[data-card-ready]")) return root;
+  return root.querySelector<HTMLElement>("[data-card-ready]");
+}
+
+export function measureCardContentFit(root: HTMLElement | null): CardContentFit {
+  const sheet = cardMeasureSheet(root);
   if (!sheet) {
-    return { storyOverflow: false, quoteOverflow: false, identityOverflow: false };
+    return { storyOverflow: false, quoteOverflow: false };
   }
 
   const storyScroll = sheet.querySelector<HTMLElement>(".card-story-box__scroll");
   const narrative = sheet.querySelector<HTMLElement>("[data-card-narrative]");
-  const identity = sheet.querySelector<HTMLElement>("[data-card-identity]");
 
   const storyOverflow =
     storyScroll && narrative ? overflows(storyScroll, narrative) : false;
 
   let quoteOverflow = false;
-  let identityOverflow = false;
+  const identity = sheet.querySelector<HTMLElement>("[data-card-identity]");
   if (identity) {
-    identityOverflow = identity.scrollHeight > identity.clientHeight + OVERFLOW_EPS_PX;
     const quoteEl =
-      identity.querySelector<HTMLElement>("blockquote") ??
-      identity.querySelector<HTMLElement>("[data-card-quote]");
+      identity.querySelector<HTMLElement>("[data-card-quote]") ??
+      identity.querySelector<HTMLElement>("blockquote");
     if (quoteEl) {
-      quoteOverflow = quoteEl.scrollHeight > quoteEl.clientHeight + OVERFLOW_EPS_PX;
+      quoteOverflow = quoteEl.scrollHeight > quoteEl.clientHeight + CARD_FIT_EPS_PX;
     }
   }
 
-  return { storyOverflow, quoteOverflow, identityOverflow };
+  return { storyOverflow, quoteOverflow };
 }
 
 export function cardContentFits(fit: CardContentFit): boolean {
-  return !fit.storyOverflow && !fit.quoteOverflow && !fit.identityOverflow;
+  return !fit.storyOverflow && !fit.quoteOverflow;
+}
+
+/** Wait for fonts, images, and one layout pass before measuring the live card. */
+export async function prepareCardForMeasure(sheet: HTMLElement): Promise<void> {
+  if (typeof document !== "undefined" && document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+  const images = Array.from(sheet.querySelectorAll("img"));
+  await Promise.all(
+    images.map(
+      (img) =>
+        new Promise<void>((resolve) => {
+          if (img.complete && img.naturalWidth > 0) {
+            resolve();
+            return;
+          }
+          const done = () => {
+            img.removeEventListener("load", done);
+            img.removeEventListener("error", done);
+            resolve();
+          };
+          img.addEventListener("load", done);
+          img.addEventListener("error", done);
+          if (img.complete) done();
+        }),
+    ),
+  );
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+}
+
+export async function measureCardContentFitWhenReady(root: HTMLElement | null): Promise<CardContentFit> {
+  const sheet = cardMeasureSheet(root);
+  if (!sheet) {
+    return { storyOverflow: false, quoteOverflow: false };
+  }
+  await prepareCardForMeasure(sheet);
+  return measureCardContentFit(sheet);
 }
