@@ -180,6 +180,12 @@ export function CardFrontB({
   const goalDetail = managerGoalDetail(story.events);
   const showManagerShell = managerCard || isManagerPortalStory(story);
   const narrative = story.narrative.trim();
+  const quoteClampStyle =
+    showManagerShell && goalDetail
+      ? { display: "-webkit-box" as const, WebkitBoxOrient: "vertical" as const, WebkitLineClamp: 1, overflow: "hidden" }
+      : showManagerShell
+        ? quoteClampManagerStyle
+        : quoteClampOwnerStyle;
   const reviewOn = showReviewNotes && !sample && !showManagerShell;
   const reviewRowMm = reviewOn ? B_REVIEW_ROW_MM : 0;
   const mainRowMm = B_SHEET_BODY_MM - B_HEADER_MM - reviewRowMm;
@@ -235,7 +241,7 @@ export function CardFrontB({
               {quote ? (
                 <blockquote
                   className="font-serif break-words text-[18px] leading-snug font-semibold text-[#1e4038] italic"
-                  style={showManagerShell ? quoteClampManagerStyle : quoteClampOwnerStyle}
+                  style={quoteClampStyle}
                 >
                   “{quote}”
                 </blockquote>
